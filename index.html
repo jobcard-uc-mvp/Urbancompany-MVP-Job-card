@@ -1289,7 +1289,7 @@ var SVL={Woman:['Facial','Waxing','Threading','Manicure','Pedicure','Full body m
 function parseLocal(t){
   var s=t.toLowerCase(),r={cat:null,f:{}},m;
   if(/\b(ac|a\/c|acs|air ?con\w*|split|compressor)\b/.test(s))r.cat='ac';
-  else if(/(salon|hair|facial|wax|massage|manicure|pedicure|spa\b|beauty|grooming|shave|beard|keratin|detan|bleach|threading|cleanup|clean up|bridal|wedding|reflexology|therapy|stretch)/.test(s))r.cat='salon';
+  else if(/(salon|hair|facial|wax|massage|manicure|pedicure|spa\b|beauty|grooming|shave|beard|keratin|detan|bleach|threading|cleanup|clean up|bridal|wedding|reflexology|therapy|stretch|blow.?dry|hair ?cut|\bmani|\bpedi\b|swedish|\bthai\b|abhyanga|balinese|deep tissue|hot stone|scrub|post.?natal|elder)/.test(s))r.cat='salon';
   else if(/(deep clean|full home|house clean|home clean|bhk|sofa|bathroom|kitchen|cleaning|toilet|washroom|fridge|refrigerator|washing machine|microwave|chimney|appliance|carpet|mattress|dining table|ottoman|recliner|lounge chair|study table|\botg\b|air fryer)/.test(s))r.cat='clean';
   if(!r.cat&&/\b(men|man|male|woman|women|wife|husband|girl|boy|him|her|she|he|brother|sister|mother|father|dad|mom)\b/.test(s)){
     var allN=groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime),groupNames(MSPA.Royale),groupNames(MSPA.Prime),groupNames(SPAM.Luxe),groupNames(SPAM.Prime),groupNames(HAIR),tblNames(LSUB),tblNames(PSUB));
@@ -1350,9 +1350,9 @@ function parseLocal(t){
     else if(/normal/.test(s))r.f.cond='Normal';
   }
   if(r.cat==='salon'){
-    if(/(woman|women|she\b|her\b|girl|female|ladies|wife|mother|mom|sister|daughter)/.test(s))r.f.who='Woman';
-    else if(/(\bman\b|\bmen\b|\bhe\b|\bhim\b|\bguy|male|beard|shave|husband|father|dad|brother|\bson\b)/.test(s))r.f.who='Man';
-    if(r.f.who==='Man'){if(/\bspa\b/.test(s))r.f.msec=MSECS[1];else if(/(salon|hair|beard|shave|facial|clean ?up|detan|pedicure|manicure|colou?r|trim)/.test(s))r.f.msec=MSECS[0];if(/royal/.test(s)){r.f.mtier='Royale';r.f.mst='Royale'}else if(/prime/.test(s)){r.f.mtier='Prime';r.f.mst='Prime'}}
+    if(/(woman|women|womn|she\b|her\b|girl|female|ladies|lady|wife|mother|mom|sister|daughter)/.test(s))r.f.who='Woman';
+    else if(/(\bman\b|\bmen\b|\bhe\b|\bhim\b|\bguy|male|beard|shave|husband|father|dad|brother|\bson\b|\bboys?\b)/.test(s))r.f.who='Man';
+    if(r.f.who==='Man'){if(/\bspa\b/.test(s)||(/(massage|therapy)/.test(s)&&!/(salon|head|face|neck|shoulder|foot|calf)/.test(s)))r.f.msec=MSECS[1];else if(/(salon|hair|beard|shave|facial|clean ?up|detan|pedicure|manicure|colou?r|trim)/.test(s))r.f.msec=MSECS[0];if(/royal/.test(s)){r.f.mtier='Royale';r.f.mst='Royale'}else if(/prime/.test(s)){r.f.mtier='Prime';r.f.mst='Prime'}}
     var sv=[];
     if(/(haircut|hair cut)/.test(s)||(/hair/.test(s)&&!/hair\s*(colou?r|spa)/.test(s)))sv.push('Haircut');
     if(/(beard|shave)/.test(s))sv.push('Beard trim');
@@ -1373,11 +1373,12 @@ function parseLocal(t){
       if(/(hair\s*colou?r|colou?ring|\bdye|roots)/.test(s))hcs.push('Hair colour');
       if(/(extension|topper)/.test(s))hcs.push('Hair extensions');
       if(/(balayage|ombre|highlight|fashion colou?r)/.test(s))hcs.push('Fashion colour');
-      var spa=/(massage|\bspa\b)/.test(s)&&!/hair\s*spa/.test(s);
+      var spa=/(massage|\bspa\b)/.test(s)&&!/hair\s*spa/.test(s)&&!/spa\s*(pedicure|manicure)/.test(s);
       if(hcs.length||/hair studio/.test(s)){r.f.wsec=WSECS[2];if(hcs.length)r.f.hcat=hcs;sv=[]}
       else if(spa){r.f.wsec=WSECS[1];sv=[];if(/luxe/.test(s))r.f.stier='Luxe';else if(/prime/.test(s))r.f.stier='Prime';if(/post.?natal/.test(s)&&r.f.stier!=='Luxe'){r.f.stier='Prime';r.f.scat=['Post natal']}if(/(elder|senior)/.test(s)){r.f.stier='Prime';r.f.scat=['Elder care']}}
       else{
-        sv=[];r.f.wsec=WSECS[0];var lt=/luxe/.test(s)?'Luxe':/prime/.test(s)?'Prime':/(wedding|bridal)/.test(s)?'Prime':null;
+        var hadSv=sv.length>0||/(salon|bleach|detan|wedding|bridal|manicure|pedicure|mani|pedi|facial|wax|thread|cleanup)/.test(s);
+        sv=[];if(hadSv)r.f.wsec=WSECS[0];var lt=/luxe/.test(s)?'Luxe':/prime/.test(s)?'Prime':/(wedding|bridal)/.test(s)?'Prime':null;
         if(lt){r.f.ltier=lt;var ls=[];
           if(/(wax|thread)/.test(s))ls.push('Waxing & threading');
           if(/(japanese|korean)/.test(s))ls.push('Japanese & Korean rituals');
@@ -1476,16 +1477,18 @@ function complete(){
 }
 
 /* ---------- Menu matching: AI picks exact menu names, code turns them into answers ---------- */
-var STOPW=['and','the','for','with','mins','min'],DROPW=['sublime','styling'];
-function nrm(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
-var SYN={colour:'color',bridal:'wedding',colouring:'coloring',pedi:'pedicure',mani:'manicure'};
-function syn(w){return SYN[w]||w}
+var STOPW=['and','the','for','with','mins','min'],DROPW=['sublime','styling','styl','therapy','style'];
+function nrm(x){return String(x||'').toLowerCase().replace(/hair[\s-]+cut/g,'haircut').replace(/blow[\s-]*dry/g,'blowdry').replace(/[^a-z0-9]+/g,' ').trim()}
+function stem(w){if(w.length>5&&/ing$/.test(w)){var b=w.slice(0,-3);if(/([b-df-hj-np-tv-z])\1$/.test(b)&&!/(ll|ss)$/.test(b))b=b.slice(0,-1);return b}if(w.length>4&&/[^s]s$/.test(w))return w.slice(0,-1);return w}
+var SYN={colour:'color',boys:'boy',womn:'women',colouring:'color',coloring:'color',bridal:'wedding',pedi:'pedicure',mani:'manicure'};
+function syn(w){w=SYN[w]||w;return stem(w)}
 function toks(x){return nrm(String(x).replace(/\([^)]*\)/g,' ')).split(' ').map(syn).filter(function(w){return w.length>=3&&STOPW.indexOf(w)<0&&DROPW.indexOf(w)<0&&!/^\d+$/.test(w)})}
 function lev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1||a.length<5)return false;var i=0,j=0,d=0;
   while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;
     if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}
   return d+(a.length-i)+(b.length-j)<=1}
 function textHas(text,name){var tw=nrm(text).split(' ').map(syn),nt=toks(name);if(!nt.length)return false;
+  var lt=String(text).toLowerCase();if(/\b(husband|him|he|brother|father|dad|son|man|male|guy)\b/.test(lt))tw.push('men');if(/\b(wife|her|she|sister|mother|mom|daughter|lady|ladies|girl|female)\b/.test(lt))tw.push('women');
   return nt.every(function(t){return tw.some(function(w){return w===t||lev1(w,t)})});}
 function wantHit(name){
   var w=S.want||[];if(w.length)return w.indexOf(nrm(name))>-1;
@@ -1507,15 +1510,24 @@ function catalogFor(a){
   return o.join('\n');
 }
 function addTo(a,k,v){var l=(a[k]||[]).slice();if(l.indexOf(v)<0)l.push(v);a[k]=l}
+function pruneHits(hit){var ts=hit.map(function(it){return toks(it.n)});
+  return hit.filter(function(it,i){return !hit.some(function(o,j){return j!==i&&ts[j].length>ts[i].length&&ts[i].every(function(t){return ts[j].indexOf(t)>-1})})})}
+var GEN=['book','want','need','salon','spa','royale','prime','luxe','royal','home','please','service','treatment','package','men','women','man','woman','husband','wife','him','her','massage','therapy'];
+function catFallback(a,groups,catKey){if((a[catKey]||[]).length)return;
+  var tk=toks(S.wantText||'').filter(function(w){return w.length>=4&&GEN.indexOf(w)<0});if(!tk.length)return;
+  var hit=(groups||[]).filter(function(c){return c.i.some(function(it){var nt=toks(it.n);return tk.some(function(w){return nt.indexOf(w)>-1})})});
+  if(hit.length&&hit.length<=2)hit.forEach(function(c){addTo(a,catKey,c.c)})}
 function fillGroups(a,groups,catKey,itemKey,varKey){
   var seen={};
-  (groups||[]).forEach(function(c){var hit=c.i.filter(function(it){return wantHit(it.n)&&!seen[it.n]});if(!hit.length)return;
+  (groups||[]).forEach(function(c){var hit=pruneHits(c.i.filter(function(it){return wantHit(it.n)&&!seen[it.n]}));if(!hit.length)return;
     addTo(a,catKey,c.c);hit.forEach(function(it){seen[it.n]=1;addTo(a,itemKey(c.c),it.n);
       if(it.v&&varKey){var vp=varPick(S.wantText||'',it.v,false);if(vp.names.length)a[varKey(c.c,it.n)]=vp.names[0]}})});
 }
 function anyHit(names){return names.some(wantHit)}
 function vHit(text,name){var d=String(name).match(/^(\d+)\s*mins?$/i);
   if(d)return new RegExp('\\b'+d[1]+'\\s*(mins?|minutes?)\\b','i').test(text)?1:0;
+  var nums=String(name).match(/\d+/g)||[];
+  if(nums.some(function(n){return !new RegExp('\\b'+n+'\\b').test(text)}))return 0;
   return textHas(text,name)?Math.max(1,toks(name).length):0}
 function varPick(text,vl,multi){
   var hits=[],best=0;(vl||[]).forEach(function(v0){var v=typeof v0==='string'?{v:v0}:v0;var sc=vHit(text,v.v);if(sc){hits.push({v:v.v,sc:sc});if(sc>best)best=sc}});
@@ -1536,28 +1548,31 @@ function applyWant(){
   function once(k,fn){if(S.wantDone[k])return;S.wantDone[k]=1;fn()}
   if(a.who==='Man'){
     if(!a.msec){var sa=anyHit(groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime))),sp=anyHit(groupNames(MSPA.Royale).concat(groupNames(MSPA.Prime)));
-      if(sp&&!sa)a.msec=MSECS[1];else if(sa&&!sp)a.msec=MSECS[0]}
+      if(sp&&!sa)a.msec=MSECS[1];else if(sa&&!sp)a.msec=MSECS[0];else if(sa&&sp)a.msec=MSECS[0]}
     if(a.msec===MSECS[0]&&!a.mtier){var tr1=['Royale','Prime'].filter(function(t){return anyHit(groupNames(MSAL[t]))});if(tr1.length===1)a.mtier=tr1[0]}
     if(a.msec===MSECS[1]&&!a.mst){var tr2=['Royale','Prime'].filter(function(t){return anyHit(groupNames(MSPA[t]))});if(tr2.length===1)a.mst=tr2[0]}
-    if(a.msec===MSECS[0]&&MSAL[a.mtier])once('ms:'+a.mtier,function(){var t=a.mtier;fillGroups(a,MSAL[t],'mcat',function(c){return 'mi:'+t+':'+c},function(c,n){return 'mv:'+t+':'+n})});
-    if(a.msec===MSECS[1]&&MSPA[a.mst])once('sp:'+a.mst,function(){var t=a.mst;fillGroups(a,MSPA[t],'msc',function(c){return 'ms:'+t+':'+c},function(c,n){return 'mx:'+t+':'+c+':'+n})});
+    if(a.msec===MSECS[0]&&MSAL[a.mtier])once('ms:'+a.mtier,function(){var t=a.mtier;fillGroups(a,MSAL[t],'mcat',function(c){return 'mi:'+t+':'+c},function(c,n){return 'mv:'+t+':'+n});catFallback(a,MSAL[t],'mcat')});
+    if(a.msec===MSECS[1]&&MSPA[a.mst])once('sp:'+a.mst,function(){var t=a.mst;fillGroups(a,MSPA[t],'msc',function(c){return 'ms:'+t+':'+c},function(c,n){return 'mx:'+t+':'+c+':'+n});catFallback(a,MSPA[t],'msc')});
   }else if(a.who==='Woman'){
     if(!a.wsec){var cs={};
       cs[WSECS[0]]=anyHit(tblNames(LSUB).concat(tblNames(PSUB),WAXM.map(function(x){return x.n})));
       cs[WSECS[1]]=anyHit(groupNames(SPAM.Luxe).concat(groupNames(SPAM.Prime)));
       cs[WSECS[2]]=anyHit(groupNames(HAIR));
       var on=WSECS.filter(function(k){return cs[k]});if(on.length===1)a.wsec=on[0]}
+    if(a.wsec===WSECS[1]&&!a.stier){var tw3=/\bluxe\b/i.test(S.wantText||'')?'Luxe':/\bprime\b/i.test(S.wantText||'')?'Prime':'';if(tw3)a.stier=tw3}
     if(a.wsec===WSECS[1]&&!a.stier){var tr3=['Luxe','Prime'].filter(function(t){return anyHit(groupNames(SPAM[t]))});if(tr3.length===1)a.stier=tr3[0]}
     if(a.wsec===WSECS[0]&&!a.ltier){var sl=tierScore(a,'Luxe'),sp2=tierScore(a,'Prime');if(sl>sp2)a.ltier='Luxe';else if(sp2>sl)a.ltier='Prime'}
-    if(a.wsec===WSECS[1]&&SPAM[a.stier])once('ws:'+a.stier,function(){var t=a.stier;fillGroups(a,SPAM[t],'scat',function(c){return 'si:'+t+':'+c},function(c,n){return 'sv:'+t+':'+n})});
+    if(a.wsec===WSECS[1]&&SPAM[a.stier])once('ws:'+a.stier,function(){var t=a.stier;fillGroups(a,SPAM[t],'scat',function(c){return 'si:'+t+':'+c},function(c,n){return 'sv:'+t+':'+n});catFallback(a,SPAM[t],'scat')});
     if(a.wsec===WSECS[2])once('wh',function(){fillGroups(a,HAIR,'hcat',function(c){return 'hi:'+c},function(c,n){return 'hv:'+n})});
     if(a.wsec===WSECS[0]&&LSAL[a.ltier])once('wl:'+a.ltier,function(){
       var T=subTbl(a);
       var tx=S.wantText||'';
-      Object.keys(T).forEach(function(svc){if(a.ltier==='Luxe'&&svc===WAXN)return;var hit=T[svc].filter(function(it){return wantHit(it.n)});if(!hit.length)return;
+      Object.keys(T).forEach(function(svc){if(a.ltier==='Luxe'&&svc===WAXN)return;var hit=pruneHits(T[svc].filter(function(it){return wantHit(it.n)}));if(!hit.length)return;
         addTo(a,'lsv',svc);hit.forEach(function(it){addTo(a,'lss:'+svc,it.n);
           if(it.v){var vp=varPick(tx,it.v,!!it.m);if(vp.names.length)a['lv:'+svc+':'+it.n]=it.m?vp.names:vp.names[0]}})});
-      if(a.ltier==='Luxe'){var wh=WAXM.filter(function(it){return wantHit(it.n)});if(wh.length){addTo(a,'lsv',WAXN);wh.forEach(function(it){addTo(a,'wxs',it.n);
+      if(!(a.lsv&&a.lsv.length)){var kw=[[/wax/,WAXN],[/(thread|eyebrow)/,WAXN],[/(mani|pedi)/,'Pedicure & manicure'],[/facial/,a.ltier==='Luxe'?'Signature facial':'Signature facial & cleanup'],[/(cleanup|clean up)/,a.ltier==='Luxe'?'Cleanup':'Signature facial & cleanup'],[/(bleach|detan)/,'Bleach, detan & massages']],lw=tx.toLowerCase();
+        kw.forEach(function(k){if(k[0].test(lw)&&(a.ltier!=='Luxe'||k[1]===WAXN||T[k[1]]))addTo(a,'lsv',k[1])})}
+      if(a.ltier==='Luxe'){var wh=pruneHits(WAXM.filter(function(it){return wantHit(it.n)}));if(wh.length){addTo(a,'lsv',WAXN);wh.forEach(function(it){addTo(a,'wxs',it.n);
         if(it.v){var vq=varPick(tx,it.v,!!it.m);if(vq.names.length)a['wv:'+it.n]=it.m?vq.names:vq.names[0]}})}}
     });
   }

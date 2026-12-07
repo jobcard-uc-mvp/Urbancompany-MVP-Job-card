@@ -1517,6 +1517,8 @@ function applyWant(){
   if(a.who==='Man'){
     if(!a.msec){var sa=anyHit(groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime))),sp=anyHit(groupNames(MSPA.Royale).concat(groupNames(MSPA.Prime)));
       if(sp&&!sa)a.msec=MSECS[1];else if(sa&&!sp)a.msec=MSECS[0]}
+    if(a.msec===MSECS[0]&&!a.mtier){var tr1=['Royale','Prime'].filter(function(t){return anyHit(groupNames(MSAL[t]))});if(tr1.length===1)a.mtier=tr1[0]}
+    if(a.msec===MSECS[1]&&!a.mst){var tr2=['Royale','Prime'].filter(function(t){return anyHit(groupNames(MSPA[t]))});if(tr2.length===1)a.mst=tr2[0]}
     if(a.msec===MSECS[0]&&MSAL[a.mtier])once('ms:'+a.mtier,function(){var t=a.mtier;fillGroups(a,MSAL[t],'mcat',function(c){return 'mi:'+t+':'+c})});
     if(a.msec===MSECS[1]&&MSPA[a.mst])once('sp:'+a.mst,function(){var t=a.mst;fillGroups(a,MSPA[t],'msc',function(c){return 'ms:'+t+':'+c})});
   }else if(a.who==='Woman'){
@@ -1525,6 +1527,8 @@ function applyWant(){
       cs[WSECS[1]]=anyHit(groupNames(SPAM.Luxe).concat(groupNames(SPAM.Prime)));
       cs[WSECS[2]]=anyHit(groupNames(HAIR));
       var on=WSECS.filter(function(k){return cs[k]});if(on.length===1)a.wsec=on[0]}
+    if(a.wsec===WSECS[1]&&!a.stier){var tr3=['Luxe','Prime'].filter(function(t){return anyHit(groupNames(SPAM[t]))});if(tr3.length===1)a.stier=tr3[0]}
+    if(a.wsec===WSECS[0]&&!a.ltier){var tr4=['Luxe','Prime'].filter(function(t){return anyHit(tblNames(LSUBT[t])||[])||(t==='Luxe'&&anyHit(WAXM.map(function(x){return x.n})))});if(tr4.length===1)a.ltier=tr4[0]}
     if(a.wsec===WSECS[1]&&SPAM[a.stier])once('ws:'+a.stier,function(){var t=a.stier;fillGroups(a,SPAM[t],'scat',function(c){return 'si:'+t+':'+c})});
     if(a.wsec===WSECS[2])once('wh',function(){fillGroups(a,HAIR,'hcat',function(c){return 'hi:'+c})});
     if(a.wsec===WSECS[0]&&LSAL[a.ltier])once('wl:'+a.ltier,function(){

@@ -26,7 +26,7 @@ GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = st.secrets.get("GROQ_MODEL", "openai/gpt-oss-20b")
 FALLBACK_MODEL = "openai/gpt-oss-120b"
 MAX_CALLS_PER_SESSION = 25
-MAX_PROMPT_CHARS = 2500  # the page's prompt is about 1,500 characters plus the customer text
+MAX_PROMPT_CHARS = 9000  # prompt includes the menu list for the matched section
 
 SYSTEM = "You turn a customer's message into JSON. Reply with one JSON object only. No prose, no code fence."
 
@@ -48,7 +48,7 @@ def call_groq(prompt: str, key: str) -> str:
             "model": model,
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
             "temperature": 0,
-            "max_tokens": 600,
+            "max_tokens": 900,
         }
         if model.startswith("openai/gpt-oss"):
             body["reasoning_effort"] = "low"

@@ -1291,6 +1291,10 @@ function parseLocal(t){
   if(/\b(ac|a\/c|acs|air ?con\w*|split|compressor)\b/.test(s))r.cat='ac';
   else if(/(salon|hair|facial|wax|massage|manicure|spa\b|beauty|grooming|shave)/.test(s))r.cat='salon';
   else if(/(deep clean|full home|house clean|home clean|bhk|sofa|bathroom|kitchen|cleaning|toilet|washroom|fridge|refrigerator|washing machine|microwave|chimney|appliance|carpet|mattress|dining table|ottoman|recliner|lounge chair|study table|\botg\b|air fryer)/.test(s))r.cat='clean';
+  if(!r.cat&&/\b(men|man|male|woman|women|wife|husband|girl|boy|him|her|she|he|brother|sister|mother|father|dad|mom)\b/.test(s)){
+    var allN=groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime),groupNames(MSPA.Royale),groupNames(MSPA.Prime),groupNames(SPAM.Luxe),groupNames(SPAM.Prime),groupNames(HAIR),tblNames(LSUB),tblNames(PSUB));
+    if(allN.some(function(n){return textHas(t,n)}))r.cat='salon';
+  }
   var W={one:1,two:2,three:3,four:4};
   if(r.cat==='ac'){
     m=s.match(/(\d+|one|two|three|four)\s*(?:split\s*|window\s*)?(?:acs?\b|air ?con\w*|units?)/);
@@ -1348,7 +1352,7 @@ function parseLocal(t){
   if(r.cat==='salon'){
     if(/(woman|women|she\b|her\b|girl|female|ladies|wife|mother|mom|sister|daughter)/.test(s))r.f.who='Woman';
     else if(/(\bman\b|\bmen\b|\bhe\b|\bhim\b|\bguy|male|beard|shave|husband|father|dad|brother|\bson\b)/.test(s))r.f.who='Man';
-    if(r.f.who==='Man'){r.f.msec=/\bspa\b/.test(s)?MSECS[1]:MSECS[0];if(/royal/.test(s)){r.f.mtier='Royale';r.f.mst='Royale'}else if(/prime/.test(s)){r.f.mtier='Prime';r.f.mst='Prime'}}
+    if(r.f.who==='Man'){if(/\bspa\b/.test(s))r.f.msec=MSECS[1];else if(/(salon|hair|beard|shave|facial|clean ?up|detan|pedicure|manicure|colou?r|trim)/.test(s))r.f.msec=MSECS[0];if(/royal/.test(s)){r.f.mtier='Royale';r.f.mst='Royale'}else if(/prime/.test(s)){r.f.mtier='Prime';r.f.mst='Prime'}}
     var sv=[];
     if(/(haircut|hair cut)/.test(s)||(/hair/.test(s)&&!/hair\s*(colou?r|spa)/.test(s)))sv.push('Haircut');
     if(/(beard|shave)/.test(s))sv.push('Beard trim');
@@ -1398,18 +1402,29 @@ function cleanAI(o){
   pick('brand',BRANDS);pick('bhk',['1 BHK','2 BHK','3 BHK','4 BHK']);if(o.area!=null){var ar=parseInt(o.area,10);if(ar>=200&&ar<=10000)f.area=String(ar)}pick('furn',['Unfurnished','Semi-furnished','Fully furnished']);pick('cond',['Light','Normal','Heavy']);pick('who',['Woman','Man']);
   if(Array.isArray(o.svc)){var sv=o.svc.filter(function(x){return SVC.indexOf(x)>-1});if(sv.length)f.svc=sv.filter(function(x,i){return sv.indexOf(x)===i})}
   if(f.who&&f.svc)f.svc=f.svc.filter(function(x){return SVL[f.who].indexOf(x)>-1});
-  return {cat:cat,f:f};
+  var sec=o.section==null?null:String(o.section);
+  if(sec&&(MSECS.indexOf(sec)>-1||WSECS.indexOf(sec)>-1)){
+    if(MSECS.indexOf(sec)>-1){f.who='Man';f.msec=sec;delete f.svc}else{f.who='Woman';f.wsec=sec;delete f.svc}
+    if(!cat)cat='salon';
+  }
+  var tr=o.tier==null?null:String(o.tier);if(['Royale','Luxe','Prime'].indexOf(tr)<0)tr=null;
+  var items=Array.isArray(o.items)?o.items.filter(function(x){return typeof x==='string'&&x.length<=90}).slice(0,12).map(nrm):[];
+  return {cat:cat,f:f,items:items,tier:tr};
 }
-function aiPrompt(t){
+function aiPrompt(t,catalog){
   return 'You read a customer\'s description of a home-service job in India. Return ONLY JSON with these keys and no other text: '+
   '{"category":"ac"|"clean"|"salon"|"other","units":1-4 or null,"type":"Split"|"Window"|null,"issue":"Routine service"|"Foam jet service"|"AC repair"|"Gas refill and check-up"|"Installation"|"Uninstallation"|null,"fault":"Less or no cooling"|"Power issue"|"Unwanted noise or smell"|"Water leakage"|null,'+
   '"brand":"Daikin"|"LG"|"Voltas"|"Samsung"|"Hitachi"|"Blue Star"|"Other"|null,"area":square feet as a number or null,"bhk":"1 BHK"|"2 BHK"|"3 BHK"|"4 BHK"|null,"furn":"Unfurnished"|"Semi-furnished"|"Fully furnished"|null,"cond":"Light"|"Normal"|"Heavy"|null,"who":"Woman"|"Man"|null,'+
+  '"section":"Salon for men"|"Spa for men"|"Salon for women"|"Spa for women"|"Hair studio for women"|null,"tier":"Royale"|"Luxe"|"Prime"|null,'+
+  '"items":[exact names copied from the MENU below that the customer asked for; [] if none],'+
   '"svc":a list from ["Haircut","Beard trim","Hair colour","Hair spa","Facial","Waxing","Threading","Manicure","Pedicure","Massage"], empty if none}. '+
-  'Use null when the customer did not say it. Never guess. Do not add services the customer did not mention.\nCustomer text: """'+t.replace(/"""/g,'"')+'"""';
+  'Use null when the customer did not say it. Never guess. Do not add services the customer did not mention. Fix obvious spelling mistakes (for example "message" meant "massage" when the topic is a massage). For "items", copy names exactly as written in the MENU and never invent a name.'+
+  (catalog?'\nMENU:\n'+catalog:'')+
+  '\nCustomer text: """'+t.replace(/"""/g,'"')+'"""';
 }
 function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},ms)})])}
 function aiRead(t){
-  var p=sampleFn.json?sampleFn.json(aiPrompt(t),{modelTier:'quick',cache:false}):sampleFn(aiPrompt(t),{modelTier:'quick',cache:false}).then(function(r){return JSON.parse(r.text)});
+  var pr=aiPrompt(t,catalogFor(parseLocal(t).f||{}));var p=sampleFn.json?sampleFn.json(pr,{modelTier:'quick',cache:false}):sampleFn(pr,{modelTier:'quick',cache:false}).then(function(r){return JSON.parse(r.text)});
   return withTimeout(Promise.resolve(p),15000);
 }
 var usedAI=false;
@@ -1422,7 +1437,7 @@ goQ.addEventListener('click',function(){
     if(r&&r.cat){res=r;if(local.cat===r.cat)res={cat:r.cat,f:Object.assign({},local.f,r.f)}}
     else if(r)res={cat:local.cat,f:Object.assign({},local.f,r.f)};
     else res=local;
-    S.cat=res.cat;S.ans=res.f||{};
+    S.cat=res.cat;S.ans=res.f||{};var tr0=r&&r.tier;if(tr0){if(S.ans.who==='Man'&&(tr0==='Royale'||tr0==='Prime')){S.ans.mtier=tr0;S.ans.mst=tr0}else if(S.ans.who==='Woman'&&(tr0==='Luxe'||tr0==='Prime')){S.ans.ltier=tr0;S.ans.stier=tr0}}S.want=(r&&r.items)||[];S.wantText=t;S.wantDone={};
     goQ.textContent=old;goQ.disabled=false;
     if(!res.cat){showOos(t);return}
     renderQs();go('questions');
@@ -1460,6 +1475,66 @@ function complete(){
   return QSF(S.cat).every(function(q){var v=S.ans[q.k];if(q.optional)return true;if(q.kind==='num')return parseInt(v,10)>=200&&parseInt(v,10)<=10000;return q.multi?(v&&v.length):!!v});
 }
 
+/* ---------- Menu matching: AI picks exact menu names, code turns them into answers ---------- */
+var STOPW=['and','the','for','with','mins','min'];
+function nrm(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function toks(x){return nrm(x).split(' ').filter(function(w){return w.length>=3&&STOPW.indexOf(w)<0&&!/^\d+$/.test(w)})}
+function lev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1||a.length<5)return false;var i=0,j=0,d=0;
+  while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;
+    if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}
+  return d+(a.length-i)+(b.length-j)<=1}
+function textHas(text,name){var tw=nrm(text).split(' '),nt=toks(name);if(!nt.length)return false;
+  return nt.every(function(t){return tw.some(function(w){return w===t||lev1(w,t)})})}
+function wantHit(name){
+  var w=S.want||[];if(w.length)return w.indexOf(nrm(name))>-1;
+  return S.wantText?textHas(S.wantText,name):false;
+}
+function groupNames(groups){var o=[];(groups||[]).forEach(function(c){c.i.forEach(function(it){o.push(it.n)})});return o}
+function tblNames(t){var o=[];Object.keys(t||{}).forEach(function(k){t[k].forEach(function(it){o.push(it.n)})});return o}
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
+function catalogFor(a){
+  var o=[];
+  if(a.who==='Man'){
+    if(a.msec!==MSECS[1])o.push('Salon for men: '+uniq(groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime))).join(' | '));
+    if(a.msec!==MSECS[0])o.push('Spa for men: '+uniq(groupNames(MSPA.Royale).concat(groupNames(MSPA.Prime))).join(' | '));
+  }else if(a.who==='Woman'){
+    if(!a.wsec||a.wsec===WSECS[0])o.push('Salon for women: '+uniq(tblNames(LSUB).concat(tblNames(PSUB),WAXM.map(function(x){return x.n}))).join(' | '));
+    if(!a.wsec||a.wsec===WSECS[1])o.push('Spa for women: '+uniq(groupNames(SPAM.Luxe).concat(groupNames(SPAM.Prime))).join(' | '));
+    if(!a.wsec||a.wsec===WSECS[2])o.push('Hair studio for women: '+groupNames(HAIR).join(' | '));
+  }
+  return o.join('\n');
+}
+function addTo(a,k,v){var l=(a[k]||[]).slice();if(l.indexOf(v)<0)l.push(v);a[k]=l}
+function fillGroups(a,groups,catKey,itemKey){
+  (groups||[]).forEach(function(c){var hit=c.i.filter(function(it){return wantHit(it.n)});if(!hit.length)return;
+    addTo(a,catKey,c.c);hit.forEach(function(it){addTo(a,itemKey(c.c),it.n)})});
+}
+function anyHit(names){return names.some(wantHit)}
+function applyWant(){
+  var a=S.ans;if(S.cat!=='salon'||!((S.want&&S.want.length)||S.wantText))return;
+  S.wantDone=S.wantDone||{};
+  function once(k,fn){if(S.wantDone[k])return;S.wantDone[k]=1;fn()}
+  if(a.who==='Man'){
+    if(!a.msec){var sa=anyHit(groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime))),sp=anyHit(groupNames(MSPA.Royale).concat(groupNames(MSPA.Prime)));
+      if(sp&&!sa)a.msec=MSECS[1];else if(sa&&!sp)a.msec=MSECS[0]}
+    if(a.msec===MSECS[0]&&MSAL[a.mtier])once('ms:'+a.mtier,function(){var t=a.mtier;fillGroups(a,MSAL[t],'mcat',function(c){return 'mi:'+t+':'+c})});
+    if(a.msec===MSECS[1]&&MSPA[a.mst])once('sp:'+a.mst,function(){var t=a.mst;fillGroups(a,MSPA[t],'msc',function(c){return 'ms:'+t+':'+c})});
+  }else if(a.who==='Woman'){
+    if(!a.wsec){var cs={};
+      cs[WSECS[0]]=anyHit(tblNames(LSUB).concat(tblNames(PSUB),WAXM.map(function(x){return x.n})));
+      cs[WSECS[1]]=anyHit(groupNames(SPAM.Luxe).concat(groupNames(SPAM.Prime)));
+      cs[WSECS[2]]=anyHit(groupNames(HAIR));
+      var on=WSECS.filter(function(k){return cs[k]});if(on.length===1)a.wsec=on[0]}
+    if(a.wsec===WSECS[1]&&SPAM[a.stier])once('ws:'+a.stier,function(){var t=a.stier;fillGroups(a,SPAM[t],'scat',function(c){return 'si:'+t+':'+c})});
+    if(a.wsec===WSECS[2])once('wh',function(){fillGroups(a,HAIR,'hcat',function(c){return 'hi:'+c})});
+    if(a.wsec===WSECS[0]&&LSAL[a.ltier])once('wl:'+a.ltier,function(){
+      var T=subTbl(a);
+      Object.keys(T).forEach(function(svc){if(a.ltier==='Luxe'&&svc===WAXN)return;var hit=T[svc].filter(function(it){return wantHit(it.n)});if(!hit.length)return;
+        addTo(a,'lsv',svc);hit.forEach(function(it){addTo(a,'lss:'+svc,it.n)})});
+      if(a.ltier==='Luxe'){var wh=WAXM.filter(function(it){return wantHit(it.n)});if(wh.length){addTo(a,'lsv',WAXN);wh.forEach(function(it){addTo(a,'wxs',it.n)})}}
+    });
+  }
+}
 function tidyChips(root){
   Array.prototype.forEach.call(root.querySelectorAll('.chips'),function(ch){
     var cs=ch.querySelectorAll('.chip');var n=cs.length;if(!n)return;
@@ -1471,6 +1546,7 @@ function tidyChips(root){
   });
 }
 function renderQs(){
+  applyWant();
   clear(qlist);
   if(!S.cat){
     qnote.textContent='This prototype covers three jobs. Pick the closest one.';

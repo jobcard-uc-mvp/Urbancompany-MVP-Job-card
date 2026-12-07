@@ -23,8 +23,17 @@ BRIDGE = r"""<script>
   }
   window.claude={use:function(){return Promise.resolve(sample)}};
   window.JC_STREAMLIT=true;
+  /* Fit the frame to the visible browser window so only the app scrolls, not the whole page. */
+  function fit(){
+    var h=H;
+    try{h=Math.max(520,Math.floor(window.parent.innerHeight-24))}catch(e){}
+    if(h!==fit.last){fit.last=h;post('streamlit:setFrameHeight',{height:h})}
+  }
   post('streamlit:componentReady',{apiVersion:1});
-  post('streamlit:setFrameHeight',{height:H});
+  fit();
+  try{window.parent.addEventListener('resize',fit)}catch(e){}
+  window.addEventListener('resize',fit);
+  setTimeout(fit,500);
 })();
 </script>
 """

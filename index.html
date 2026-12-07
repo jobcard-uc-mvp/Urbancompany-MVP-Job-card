@@ -1292,7 +1292,7 @@ var SVL={Woman:['Facial','Waxing','Threading','Manicure','Pedicure','Full body m
 function parseLocal(t){
   var s=t.toLowerCase(),r={cat:null,f:{}},m;
   if(/\b(ac|a\/c|acs|air ?con\w*|split|compressor)\b/.test(s))r.cat='ac';
-  else if(/(salon|hair|facial|wax|massage|manicure|pedicure|spa\b|beauty|grooming|shave|beard|keratin|detan|bleach|threading|cleanup|clean up|bridal|wedding|reflexology|therapy|stretch|blow.?dry|hair ?cut|\bmani|\bpedi\b|swedish|\bthai\b|abhyanga|balinese|deep tissue|hot stone|scrub|post.?natal|elder)/.test(s))r.cat='salon';
+  else if(/(salon|\bhair|facial|wax|massage|manicure|pedicure|spa\b|beauty|grooming|shave|beard|keratin|detan|bleach|threading|cleanup|clean up|bridal|wedding|reflexology|therapy|stretch|blow.?dry|hair ?cut|\bmani|\bpedi\b|swedish|\bthai\b|abhyanga|balinese|deep tissue|hot stone|scrub|post.?natal|elder)/.test(s))r.cat='salon';
   else if(/(deep clean|full home|house clean|home clean|bhk|sofa|bathroom|kitchen|cleaning|toilet|washroom|fridge|refrigerator|washing machine|microwave|chimney|appliance|carpet|mattress|dining table|ottoman|recliner|lounge chair|study table|\botg\b|air fryer)/.test(s))r.cat='clean';
   if(!r.cat&&/\b(men|man|male|woman|women|wife|husband|girl|boy|him|her|she|he|brother|sister|mother|father|dad|mom)\b/.test(s)){
     var allN=groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime),groupNames(MSPA.Royale),groupNames(MSPA.Prime),groupNames(SPAM.Luxe),groupNames(SPAM.Prime),groupNames(HAIR),tblNames(LSUB),tblNames(PSUB));
@@ -1300,7 +1300,7 @@ function parseLocal(t){
   }
   var W={one:1,two:2,three:3,four:4};
   if(r.cat==='ac'){
-    m=s.match(/(\d+|one|two|three|four)\s*(?:split\s*|window\s*)?(?:acs?\b|air ?con\w*|units?)/);
+    m=s.match(/(\d+|one|two|three|four)\s*(?:(?:daikin|lg|voltas|samsung|hitachi|blue ?star|split|window|inverter|cassette)\s*)*(?:acs?\b|air ?con\w*|units?)/);
     if(m){var n=W[m[1]]||parseInt(m[1],10);if(n>=1&&n<=4)r.f.units=String(n)}
     else r.f.units='1';
     var bm=s.match(/\b(daikin|lg|voltas|samsung|hitachi|blue ?star)\b/);if(bm)r.f.brand={'daikin':'Daikin','lg':'LG','voltas':'Voltas','samsung':'Samsung','hitachi':'Hitachi','bluestar':'Blue Star','blue star':'Blue Star'}[bm[1]];
@@ -1326,9 +1326,14 @@ function parseLocal(t){
     else if(/deep clean/.test(s))r.f.job='Full home';
     if(r.f.job==='Sofa & carpet'){var sc=[];
       if(/sofa/.test(s))sc.push('Sofa');if(/(carpet|\brug\b)/.test(s))sc.push('Carpet');if(/dining table/.test(s))sc.push('Dining table');if(/mattress/.test(s))sc.push('Mattress');
-      var oth=[];if(/ottoman/.test(s))oth.push('Ottoman');if(/study table/.test(s))oth.push('Study table and chair');if(oth.length||/(recliner|lounge chair)/.test(s))sc.push('Other furniture');
+      var oth=[];if(/ottoman/.test(s))oth.push('Ottoman');var rc=s.match(/(\d)\s*-?\s*seater[^,.]{0,12}(recliner|lounge)|(recliner|lounge)[^\d]{0,12}(\d)\s*-?\s*seater/);if(rc){var rn=parseInt(rc[1]||rc[4],10);if(rn>=1&&rn<=3)oth.push(OTHERS[rn])}if(/study table/.test(s))oth.push('Study table and chair');if(oth.length||/(recliner|lounge chair)/.test(s))sc.push('Other furniture');
       r.f.sc=sc;if(oth.length)r.f.other=oth;
       m=s.match(/(\d+)\s*-?\s*seater\s*sofa|sofa[^\d]{0,12}(\d+)\s*-?\s*seater/);if(m){var sn=parseInt(m[1]||m[2],10);if(sn>=1&&sn<=12)r.f.sofa=sn+' seater'}
+      m=s.match(/dining\s*table[^\d]{0,15}(\d+)\s*-?\s*seater|(\d+)\s*-?\s*seater\s*dining/);if(m){var dn=parseInt(m[1]||m[2],10);if(dn>=2&&dn<=10)r.f.dtable=dn+' seater'}
+      if(/(carpet|\brug\b)/.test(s)){var cz=null;m=s.match(/(\d+)\s*(sq|square)/);
+        if(/extra[\s-]*small|\bxs\b/.test(s))cz=0;else if(/extra[\s-]*large|\bxl\b/.test(s))cz=4;else if(/\bsmall\b/.test(s))cz=1;else if(/\bmedium\b/.test(s))cz=2;else if(/\blarge\b|\bbig\b/.test(s))cz=3;
+        if(m){var sf=parseInt(m[1],10);cz=sf<=25?0:sf<=50?1:sf<=100?2:sf<=150?3:sf<=200?4:cz}
+        if(cz!==null)r.f.carpet=CARPETS[cz]}
       if(/single/.test(s)&&/mattress/.test(s))r.f.mattress=['Single bed'];else if(/double/.test(s)&&/mattress/.test(s))r.f.mattress=['Double bed'];}
     if(r.f.job==='Kitchen'){
       if(/chimney/.test(s)&&/(stove|hob)/.test(s))r.f.kjob='Chimney and stove cleaning';

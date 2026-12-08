@@ -342,6 +342,39 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
 .empty p{color:var(--muted)}
 .toast{position:absolute;left:16px;right:16px;bottom:78px;background:#17171c;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;z-index:12;display:none}
 .toast.on{display:block}
+/* ---- compact layout so Job Card input and confirmation fit one screen ---- */
+#examples{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#examples .chip{padding:8px 8px;font-size:13px;line-height:1.2;text-align:center;min-height:40px;display:flex;align-items:center;justify-content:center}
+#s-input .aihero{padding:10px 12px;margin-bottom:8px;gap:10px}
+#s-input .aihero b{font-size:15px}#s-input .aihero span{font-size:12px;line-height:1.3}
+#s-input .pad{padding:10px 14px 6px}
+#s-input .h3{font-size:16px;margin:0 0 2px}
+#s-input .pad>.sub{font-size:12px;margin-bottom:8px!important}
+#s-input textarea.job-in{min-height:76px;padding:10px}
+#s-input .inwrap .mic{width:40px;height:40px}
+#s-input .status{margin:6px 0 8px;font-size:11px;line-height:1.3}
+#s-input .pad>.sub[style*="margin-bottom:8px"]{margin-bottom:6px!important}
+#s-input .pkwrap{margin-top:8px;padding-top:6px}
+#s-input .pkwrap .link{font-size:14px}
+#s-input .fbar{padding:8px 14px}
+#s-done .suprow{position:absolute;top:6px;right:12px;padding:0;z-index:2}
+#s-done .supbtn{width:32px;height:32px}
+#s-done .pad:first-of-type{padding:8px 14px 0!important}
+#s-done .big{width:44px;height:44px;margin:0 auto 6px}
+#s-done .big svg{width:24px;height:24px}
+#s-done .h3{font-size:16px}
+#s-done .pad+.pad{padding:6px 14px 10px!important}
+#s-done .sumline{padding:4px 0;font-size:13px}
+#s-done .sumline.tot{margin-top:2px;padding-top:6px;font-size:15px}
+#s-done .note{padding:8px 10px;font-size:12px;margin:8px 0 0!important}
+#dn-pros{margin-top:8px!important}
+#dn-pros .h3{margin-bottom:6px}
+#dn-pros .profix{padding:8px 10px!important;margin-bottom:6px}
+#dn-pros .profix b{font-size:13px}#dn-pros .profix small{font-size:12px}
+#dn-pros .profix .btn{height:38px;min-height:38px;font-size:14px;margin-top:6px}
+#dn-pros .reply:empty{display:none}
+#dn-start{position:sticky;bottom:8px;margin-top:8px;height:44px;min-height:44px}
+
 .sup{display:flex;gap:8px}
 .supbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--purple);display:grid;place-items:center;padding:0}
 .supbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

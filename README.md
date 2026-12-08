@@ -1,35 +1,70 @@
-# Job Card prototype on Streamlit (AI by Groq)
+# Job Card (AI assistant): concept MVP for Urban Company repeat bookings
 
-Concept prototype for a product case study. It is not the Urban Company app. Nothing is booked, paid or stored.
-All prices come from fixed tables in the page. The AI only reads the customer's message into fields.
+**Live app (open this):** https://avdheshgupta15.github.io/Urbancompany-MVP-Job-card/web.html
+
+A concept prototype for a product case study on repeat bookings within 90 days (R90). It is **not** the Urban Company app and is not affiliated with it. Nothing is booked, paid, messaged or stored.
+
+## What it does
+
+A customer describes a home-service job in their own words ("two ACs making a noise", "wife needs a facial and waxing"). The app reads the message, fills in what it can, asks only what changes the scope or the price, and produces a **Job Card**:
+
+- **Say it:** type or speak the need.
+- **See it:** a card with the exact job, one price, what is included, what is not, and the time it takes.
+- **Share it:** the card can be shared with a family member to agree on the job.
+- **Book it:** the card is what the customer carries into booking. This prototype never books or contacts anyone.
+
+Three job types are covered: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).
+
+## Rules this MVP follows
+
+- Customer side only. No discounts, coupons, memberships or price changes. Nothing about professional earnings or management.
+- It does not book services, message Urban Company or professionals, or act on any account.
+- It does not scrape Urban Company. It works from what the customer types and from public information only.
+- No personal documents or identifiers are asked for. The page asks users not to type personal details.
+
+## Where the prices come from
+
+All prices are **typed in by hand from the public Urban Company app** and stored as fixed tables in the page. The AI never produces a price. Prices were checked against the three price sheets used to build the tables (salon and spa, AC, cleaning).
+
+- Salon and spa: one fixed price per service and option.
+- AC: foam jet service by number of ACs (1 to 9), gas refill, installation and uninstallation (split or window), and an inspection visit fee by fault for repairs.
+- Cleaning: full home by home type, size and furnishing; bathrooms (1 to 6); kitchen; chimney; fridge; small appliances; mini services; sofa, carpet, dining table, mattress and other furniture.
+- Where Urban Company shows "starts at" because options are still to be chosen, the Job Card only shows a price after every option is chosen, so the price is always final.
+- Anything that is an assumption is labelled on screen as an assumption.
+
+## How the AI is used
+
+1. A rule-based reader looks at the message first and fills the obvious fields.
+2. An AI model (Groq, `openai/gpt-oss-20b`, with `gpt-oss-120b` as backup) reads the same message into the same fields.
+3. The page **checks every AI answer against fixed lists** and throws away anything that is not on a list. Prices always come from the tables, never from the AI.
+4. If the AI is unavailable or the limit is reached, the page quietly uses the rule-based reader alone.
+
+The typed message is sent to Groq through a small proxy. The API key is held on the server side (a Cloudflare Worker secret) and never reaches the browser. Each page session stops after 25 AI calls, and the Worker allows 60 per visitor per hour.
 
 ## Files
-- `app.py` – Streamlit app. Calls Groq on the server, so the key is never in the browser.
-- `jobcard_component/index.html` – the prototype page, built by `build.py`.
-- `build.py` – rebuilds the component page from the MVP `index.html` (run it again after any page change).
-- `requirements.txt`, `.streamlit/secrets.toml.example`, `.gitignore`
 
-## Deploy (about 10 minutes)
-1. **Groq key (free):** sign in at https://console.groq.com, open *API Keys*, create a key (starts with `gsk_`).
-2. **GitHub:** create a new public repository and upload everything in this folder
-   (do not upload a real `secrets.toml`).
-3. **Streamlit Community Cloud:** go to https://share.streamlit.io, sign in with GitHub, choose *Create app*,
-   pick the repository, branch `main`, main file `app.py`.
-4. Open *Advanced settings* -> *Secrets* and paste:
-   `GROQ_API_KEY = "gsk_your_key_here"`
-5. Click *Deploy*. The first start takes a minute or two.
+| File | What it is |
+|---|---|
+| `web.html` | The live app (GitHub Pages). Built from the MVP page plus a bridge to the Worker. |
+| `worker.js` | Cloudflare Worker: a small proxy that calls Groq so the key stays secret. |
+| `build_web.py` | Rebuilds `web.html` from the MVP page. |
+| `index.html`, `app.py`, `build.py`, `requirements.txt` | An alternative Streamlit version of the same prototype (the AI call runs in `app.py`). `build.py` rebuilds `index.html`. |
 
-## Check it works
-Open the app, tap *Describe your job*, type "wife needs waxing and a facial at home", tap Next.
-The Job Card page shows "I filled in N of M from your message" and the card badge says "Job Card assistant (AI)".
-If it says "I picked up…" instead, the app is in quick mode: check the secret name and that the key is active.
+## Testing
 
-## Good to know
-- Free Groq limits apply per model. This app stops after 25 AI calls per visitor session and then
-  falls back to the built-in rules, so the demo never breaks.
-- Default model is `openai/gpt-oss-20b`, with `openai/gpt-oss-120b` as backup. The older `llama-3.1-8b-instant`
-  was shut down by Groq in August 2026. To change the model add `GROQ_MODEL = "..."` to Secrets.
-- Voice dictation depends on the browser allowing the microphone inside an embedded frame. If it does not work
-  on the deployed app, typing still works.
-- Messages typed by users are sent to Groq. The page warns users not to type personal details.
-- Streamlit Community Cloud puts idle apps to sleep. Open the link once before a demo to wake it.
+- 200 natural-language messages were run against the app (AC, cleaning, salon and spa, with spelling and wording variations). 198 selected every expected option and showed the expected price. The other 2 correctly ask who the service is for, because the message does not say.
+- 228 salon and spa menu items were each typed by name and checked.
+- All prices in the three sheets were checked in the app.
+
+## Deploy
+
+- **GitHub Pages (live):** `web.html` is served from the `main` branch. After any page change run `python build_web.py path/to/mvp/index.html` and upload `web.html`.
+- **Worker:** create a Cloudflare Worker from `worker.js` and add the secret `GROQ_API_KEY`. The Worker address is set at the top of `build_web.py`.
+- **Streamlit (optional):** deploy `app.py` on Streamlit Community Cloud and add `GROQ_API_KEY` in Secrets. Run `python build.py path/to/mvp/index.html` after any page change.
+
+## Known limits
+
+- Concept prototype: prices were typed from the public app on a set date and can drift from the real app.
+- Voice dictation depends on the browser allowing the microphone.
+- Cleaning: washing machine, oven and hob cleaning are not in the price sheet, so they are not offered. A 1 BHK bungalow and 1 or 2 seater sofas are not offered either.
+- The free AI tier has limits. When they are hit, the rule-based reader takes over, which is less flexible but never breaks the app.

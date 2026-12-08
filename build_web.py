@@ -16,7 +16,7 @@ BRIDGE = """<script>
       .then(function(r){clearTimeout(t);return r.json().then(function(d){if(!r.ok||d.error||!d.text)throw new Error(d.error||('HTTP '+r.status));return {text:d.text}})})
       .catch(function(e){clearTimeout(t);throw e});
   }
-  window.claude={use:function(){return Promise.resolve(sample)}};
+  window.claude={use:function(n){return n==='dictation'?Promise.reject(new Error('no dictation')):Promise.resolve(sample)}};
 })();
 </script>
 """ % WORKER

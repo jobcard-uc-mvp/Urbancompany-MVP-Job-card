@@ -21,7 +21,7 @@ BRIDGE = r"""<script>
       post('streamlit:setComponentValue',{value:{id:id,prompt:prompt},dataType:'json'});
     });
   }
-  window.claude={use:function(){return Promise.resolve(sample)}};
+  window.claude={use:function(n){return n==='dictation'?Promise.reject(new Error('no dictation')):Promise.resolve(sample)}};
   window.JC_STREAMLIT=true;
   /* Fit the frame to the visible browser window so only the app scrolls, not the whole page. */
   function fit(){

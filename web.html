@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+/* Web bridge: the page asks a small proxy (Cloudflare Worker) to call Groq. The API key never reaches the browser. */
+(function(){
+  var calls=0;
+  function sample(prompt){
+    if(++calls>25)return Promise.reject(new Error('session limit'));
+    var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},20000);
+    return fetch('https://holy-sky-1eaa.avdheshgupta15.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:String(prompt).slice(0,9000)}),signal:ctl.signal})
+      .then(function(r){clearTimeout(t);return r.json().then(function(d){if(!r.ok||d.error||!d.text)throw new Error(d.error||('HTTP '+r.status));return {text:d.text}})})
+      .catch(function(e){clearTimeout(t);throw e});
+  }
+  window.claude={use:function(){return Promise.resolve(sample)}};
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job Card Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a desk with a short how-to panel on the left and a phone on the right.
+   The phone follows the colours and tab placement of the existing home-services app:
+   white screens, near-black text, teal home header, purple actions, six-tab bottom bar. */
+:root{
+  --purple:#6028E0; --purple-ink:#4B1FB5; --purple-tint:#F1ECFD;
+  --teal:#129C98; --teal-deep:#0E8582;
+  --ink:#2D2D2D; --muted:#6B6B6B; --line:#EAEAEA; --soft:#F5F5F5; --desk:#ECEAF3;
+  --amber:#9A5200; --amber-tint:#FFF1DB; --ok:#17713F; --ok-tint:#E4F4EA;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--desk);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.4;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.stage{min-height:100%;display:flex;gap:56px;align-items:center;justify-content:center;padding:24px;flex-wrap:wrap}
+.panel{width:340px;max-width:100%}
+.panel h1{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:700}
+.panel p{margin:0 0 14px;color:#454545}
+.panel h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+.panel ol{margin:0;padding-left:20px}
+.panel li{margin-bottom:6px}
+.legend{display:grid;gap:8px}
+.legend div{display:grid;grid-template-columns:82px 1fr;gap:10px;align-items:start}
+.legend .tag{justify-self:start}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.tag.live{background:var(--ok-tint);color:var(--ok)}
+.tag.sim{background:var(--amber-tint);color:var(--amber)}
+.tag.prev{background:var(--purple-tint);color:var(--purple-ink)}
+</style>
+<style>
+/* Phone shell */
+.phone{position:relative;width:390px;height:min(812px,calc(100dvh - 48px));background:#fff;border:10px solid #17171c;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px -24px rgba(30,20,70,.4)}
+.strip{position:absolute;top:0;left:0;right:0;height:26px;background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:center;z-index:6}
+.screen{position:absolute;top:26px;left:0;right:0;bottom:62px;overflow-y:auto;background:#fff;display:none}
+.phone.nobar .screen{bottom:0}
+.screen.on{display:block}
+.screen.flex.on{display:flex;flex-direction:column}
+.screen.flex>*{flex:0 0 auto}
+.screen.flex>.fbar{margin-top:auto}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:62px;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:1px solid var(--line);z-index:4}
+.phone.nobar .tabbar{display:none}
+.tabbar{grid-template-columns:1fr 1fr 1fr 78px 1fr 1fr 1fr!important;overflow:visible;padding:0 6px;box-sizing:border-box}
+.tab{font-size:10px!important;min-width:0;white-space:nowrap}
+.tab.mid{position:relative;background:none;overflow:visible;padding:0}
+.tab.mid .orb{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#8D5BFF,#5B2BD6 70%);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 0 rgba(124,77,255,.6),0 6px 16px rgba(91,43,214,.45);animation:glow 1.9s ease-out infinite}
+.tab.mid .orb svg{width:26px;height:26px;fill:#fff;stroke:none}
+.tab.mid .lb{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10.5px;font-weight:700;color:var(--purple-ink)}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(124,77,255,.65),0 6px 16px rgba(91,43,214,.45)}70%{box-shadow:0 0 0 16px rgba(124,77,255,0),0 6px 16px rgba(91,43,214,.45)}100%{box-shadow:0 0 0 0 rgba(124,77,255,0),0 6px 16px rgba(91,43,214,.45)}}
+@media (prefers-reduced-motion:reduce){.tab.mid .orb{animation:none;box-shadow:0 0 14px 4px rgba(124,77,255,.55)}}
+.feat{margin:10px 16px 0!important;padding:10px 12px!important;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center}
+.feat .badge{position:absolute;margin:0;right:10px;top:-9px;font-size:10px;padding:1px 7px}
+.feat{position:relative}
+.feat .nm{grid-column:1;grid-row:1;margin:0!important}
+.feat .tl{grid-column:1;grid-row:2}
+.feat .btn{grid-column:2;grid-row:1/3}
+.feat p:not(.tl){display:none!important}
+.feat .nm h3{font-size:18px!important}
+.feat .tl{margin:2px 0 0!important;font-size:12.5px!important;line-height:1.3}
+.feat .btn{width:auto!important;height:40px!important;padding:0 14px!important;font-size:14px!important;margin:0!important;white-space:nowrap}
+#s-home .grid{padding-top:12px!important;gap:10px 10px!important}
+.feat p{margin:0 0 10px!important}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--muted);padding:6px 0}
+.tab.on{color:var(--ink);font-weight:700}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:520px){
+  .stage{display:block;padding:0}
+  .phone{width:100%;height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .panel{padding:20px 16px 36px}
+}
+/* App bar and buttons */
+.appbar{position:sticky;top:0;z-index:3;background:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.appbar h2{flex:1;margin:0;font-size:17px;font-weight:600}
+.back{border:0;background:none;padding:6px;display:grid;place-items:center;border-radius:50%}
+.back svg,.iconbtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:#fff;display:grid;place-items:center}
+.btn{height:46px;border-radius:10px;border:1px solid var(--purple);background:var(--purple);color:#fff;font-weight:600;padding:0 18px;width:100%}
+.btn.ghost{background:#fff;color:var(--purple)}
+.btn.small{height:36px;width:auto;font-size:14px;padding:0 14px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.chip{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-size:14px}
+.chip.on{border-color:var(--purple);background:var(--purple-tint);color:var(--purple-ink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pad{padding:16px}
+.h3{font-size:18px;font-weight:700;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.divider{height:8px;background:var(--soft)}
+.link{border:0;background:none;color:var(--purple);font-weight:600;padding:0;font-size:14px}
+</style>
+<style>
+/* Home */
+.homehead{background:linear-gradient(180deg,var(--teal) 0%,var(--teal-deep) 100%);color:#fff;padding:14px 16px 18px}
+.hh-top{display:flex;align-items:flex-start;justify-content:space-between}
+.homehead h1{margin:0;font-size:22px;font-weight:700}
+.loc{background:none;border:0;color:#fff;font-size:13px;padding:0;margin-top:2px;opacity:.95}
+.avatar{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.avatar svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:1.8}
+.searchbar{margin-top:14px;width:100%;height:44px;border-radius:24px;background:#fff;border:0;color:var(--muted);display:flex;align-items:center;gap:10px;padding:0 16px;text-align:left;font-size:15px}
+.searchbar svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;padding:18px 12px}
+.cat{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;text-align:center;line-height:1.2;padding:0}
+.cat .ico{width:62px;height:62px;border-radius:14px;background:var(--soft);display:grid;place-items:center}
+.cat svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.feat{margin:4px 16px 16px;border:1px solid #DCD2FA;border-radius:14px;background:linear-gradient(135deg,#F6F2FE,#FDF1F8);padding:16px}
+.feat .badge{display:inline-block;background:var(--purple);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;margin-bottom:8px}
+.feat h3{margin:0 0 4px;font-size:18px}
+.feat p{margin:0 0 12px;color:#454545;font-size:14px}
+.sec{padding:6px 16px 4px}
+.sec h3{margin:0;font-size:18px}
+.row{display:flex;gap:12px;overflow-x:auto;padding:12px 16px 20px;scroll-snap-type:x mandatory}
+.job{flex:0 0 150px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;padding:0;overflow:hidden;scroll-snap-align:start}
+.job .art{height:84px;background:var(--soft);display:grid;place-items:center}
+.job .art svg{width:38px;height:38px;stroke:var(--ink);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.job b{display:block;padding:10px 10px 2px;font-size:14px}
+.job span{display:block;padding:0 10px 10px;font-size:12px;color:var(--muted)}
+</style>
+<style>
+/* Search and Job Card input */
+.sbox{flex:1;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px;background:#fff}
+.sectitle{font-size:17px;font-weight:700;margin:0 0 10px}
+.aititle{display:flex;align-items:center;gap:8px}
+.aititle svg{width:18px;height:18px;fill:url(#sg);stroke:none}
+.pchip{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:#fff;padding:11px 12px;margin-bottom:8px;font-size:14px}
+.pchip.first{border-color:var(--purple);background:var(--purple-tint);color:var(--purple-ink);font-weight:600}
+textarea.job-in{width:100%;min-height:112px;border:1px solid #CFCFCF;border-radius:12px;padding:12px;font:inherit;font-size:16px;resize:vertical;background:#fff}
+.status{font-size:12px;color:var(--muted);margin:8px 0 14px}
+.q{margin-bottom:20px}
+.q b{display:block;margin-bottom:8px;font-size:15px}
+.note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;color:#454545;margin-bottom:16px}
+.fbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px}
+.fbar.col{flex-direction:column;gap:6px}
+.fbar.col .btn{flex:none;width:100%;height:46px}
+.fbar .btn{flex:1;width:auto;white-space:normal;padding:0 8px;font-size:14px;line-height:1.15}
+</style>
+<style>
+/* Job Card */
+.card{margin:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card-top{padding:14px 16px;background:var(--purple-tint)}
+.card-top .kicker{font-size:12px;font-weight:600;color:var(--purple-ink);text-transform:uppercase;letter-spacing:.05em}
+.card-top h3{margin:2px 0 2px;font-size:20px}
+.card-top p{margin:0;color:#454545;font-size:14px}
+.price{padding:14px 16px;border-bottom:1px solid var(--line)}
+.price .amt{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;margin-left:8px;vertical-align:middle}
+.pill.Fixed{background:var(--ok-tint);color:var(--ok)}
+.pill.Estimate{background:var(--amber-tint);color:var(--amber)}
+.pill.Inspect{background:var(--purple-tint);color:var(--purple-ink)}
+.price p{margin:6px 0 0;font-size:13px;color:#454545}
+.blk{padding:14px 16px;border-bottom:1px solid var(--line)}
+.blk:last-child{border-bottom:0}
+.blk h4{margin:0 0 8px;font-size:14px}
+.blk ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.blk li{display:flex;gap:8px;font-size:14px;align-items:flex-start}
+.blk li svg{flex:0 0 16px;width:16px;height:16px;margin-top:2px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.blk li.in svg{stroke:var(--ok)}
+.blk li.out svg{stroke:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg .chip{padding:9px 6px;font-size:13px;text-align:center}
+.pros{display:grid;gap:8px;margin-top:10px}
+.pro{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;text-align:left;width:100%}
+.pro.on{border-color:var(--purple);background:var(--purple-tint)}
+.ava{width:34px;height:34px;border-radius:50%;background:#D9D2F3;color:var(--purple-ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+.pro small{display:block;color:var(--muted)}
+.lead{margin:14px 16px 0;font-size:15px;font-weight:600}
+.nextrow{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
+.fb{display:flex;align-items:center;gap:8px;padding:0 16px 8px;font-size:13px;color:var(--muted)}
+.thumb{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:#fff;display:grid;place-items:center}
+.thumb.on{border-color:var(--purple);background:var(--purple-tint)}
+.thumb svg{width:16px;height:16px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn,.link,.helpbtn{white-space:nowrap}
+textarea,input,select{color:var(--ink)!important;-webkit-text-fill-color:var(--ink);background-color:#fff!important;caret-color:var(--purple);color-scheme:light}
+textarea::placeholder,input::placeholder{color:#7A7A7A!important;-webkit-text-fill-color:#7A7A7A;opacity:1}
+textarea::selection,input::selection{background:#D9CCFA;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.bk .acts{flex-wrap:wrap}
+.bk .btn.small{min-width:112px;display:inline-flex;align-items:center;justify-content:center}
+.tin{width:100%;height:44px;border:1px solid #CFCFCF;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;background:#fff}
+.q small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin:8px 0 10px}
+.q .tin+small{margin-top:10px}
+.unitbox{border:1px solid var(--line);border-radius:12px;padding:12px 12px 2px;margin-bottom:12px;background:#FAFAFA}
+.unitbox>h4{margin:0 0 8px;font-size:14px;color:var(--purple-ink)}
+.unitbox .q{margin-bottom:12px}
+.extra{color:var(--purple-ink);font-weight:600}
+.slot.off.mine{background:#F1EDFC;color:#8A7BC0;border-color:#CFC5EE}
+.svcrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px;background:#fff;text-align:left;width:100%}
+.svcrow.on{border-color:var(--purple);background:var(--purple-tint)}
+.svcrow .m{flex:1;min-width:0}.svcrow b{display:block;font-size:14px}.svcrow small{display:block;color:var(--muted);font-size:12px}
+.svcrow .st{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.svcrow .st.ok{color:var(--ok)}
+.editbtn{border:0;background:none;padding:6px;margin:-4px -4px -4px 0;color:var(--purple);flex:none;border-radius:8px}
+.editbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.pro.edit{flex-direction:column;align-items:stretch;gap:8px}
+.pro.edit .two{margin:0}
+.msgbox{width:100%;min-height:72px;border:1px solid #CFCFCF;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical;background:#fff;margin:4px 0 8px}
+.profix{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.profix b{display:block;font-size:14px}.profix small{display:block;color:var(--muted);font-size:13px;margin:2px 0 8px}.profix .btn{margin:0;width:100%;height:auto;min-height:44px;padding:10px 12px;white-space:normal;text-align:center;line-height:1.3;overflow-wrap:anywhere;box-sizing:border-box}
+.profix{overflow:hidden}
+.profix .btn[disabled]{opacity:1;background:#F3F3F3;color:var(--ink);border:1px solid var(--line);cursor:default}
+#c-sum{white-space:pre-line}
+.photo{display:flex;align-items:center;gap:12px;border:1px dashed #A995EA;border-radius:12px;padding:12px;background:var(--purple-tint);width:100%;text-align:left}
+.photo .cam{flex:0 0 44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center}
+.photo .cam svg{width:24px;height:24px;stroke:var(--purple);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.photo b{display:block;font-size:14px}.photo span{font-size:12px;color:#454545}
+.thumbrow{display:flex;align-items:center;gap:12px;margin-top:10px}
+.thumbrow img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.aihero{background:linear-gradient(135deg,#EFE8FF 0%,#FCE9F4 100%);border-radius:16px;padding:14px 14px 12px;margin-bottom:14px;display:flex;gap:12px;align-items:flex-start}
+.spark{flex:0 0 40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#6028E0,#F06BB8);display:grid;place-items:center}
+.spark svg{width:22px;height:22px;fill:#fff}
+.aihero b{display:block;font-size:16px}.aihero span{font-size:13px;color:#454545}
+.think{padding:28px 20px}
+.think h3{margin:14px 0 4px;font-size:20px}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px}
+.steps li{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--muted)}
+.steps li .dot{width:22px;height:22px;border-radius:50%;border:2px solid #D8D0F5;display:grid;place-items:center;flex:0 0 22px}
+.steps li.run{color:var(--ink);font-weight:600}
+.steps li.run .dot{border-color:var(--purple);border-top-color:transparent;animation:spin .8s linear infinite}
+.steps li.done{color:var(--ink)}
+.steps li.done .dot{background:var(--purple);border-color:var(--purple)}
+.steps li.done .dot svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#6028E0,#F06BB8);display:grid;place-items:center;animation:pl 1.6s ease-in-out infinite}
+.pulse svg{width:34px;height:34px;fill:#fff}
+@keyframes pl{50%{transform:scale(1.07)}}
+.mode{margin-top:26px;font-size:12px;color:var(--muted);background:var(--soft);border-radius:10px;padding:8px 10px}
+.byline{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:#454545}
+.byline .spark{flex:0 0 24px;height:24px;border-radius:8px}.byline .spark svg{width:14px;height:14px}
+.cert{margin-left:auto;font-weight:700;color:var(--purple-ink);background:var(--purple-tint);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.why li{align-items:flex-start}
+.why li svg{stroke:var(--purple)!important}
+.card-top{background:linear-gradient(135deg,#EFE8FF 0%,#FCEAF4 100%)}
+.photoin{width:100%;max-height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.bubble{background:var(--soft);border-radius:4px 16px 16px 16px;padding:12px 14px;font-size:15px;margin-bottom:14px;display:flex;gap:10px}
+.bubble .spark{flex:0 0 28px;height:28px;border-radius:9px}.bubble .spark svg{width:16px;height:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.cartrow{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.cartrow .m{flex:1}.cartrow b{display:block;font-size:14px}.cartrow small{color:var(--muted)}
+.xbtn{border:0;background:none;color:var(--purple);font-weight:600;font-size:13px;padding:2px 4px}
+.addrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.addrow .m{flex:1}.addrow b{display:block;font-size:14px}.addrow small{color:var(--muted)}
+.addbtn{height:34px;border-radius:9px;border:1px solid var(--purple);background:#fff;color:var(--purple);font-weight:600;padding:0 14px}
+.addbtn.on{background:var(--purple);color:#fff}
+.dates{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+.dchip{flex:0 0 auto;min-width:74px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 10px;text-align:center;font-size:13px}
+.dchip b{display:block;font-size:16px}
+.dchip.on{border-color:var(--purple);background:var(--purple-tint);color:var(--purple-ink)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
+.slot.on{border-color:var(--purple);background:var(--purple);color:#fff;font-weight:600}
+.slot.off{background:var(--soft);color:#A5A5A5;border-style:dashed;text-decoration:line-through}
+.slot.off.watch{border-color:var(--purple);color:var(--purple-ink);text-decoration:none;background:var(--purple-tint)}
+.key{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:10px 0 4px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+.sumline{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:start;font-size:14px;padding:8px 0}
+.sumline>:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.pc{display:block;text-align:right}.pc b{display:block;white-space:nowrap;font-weight:600}.pc small{display:block;color:var(--muted);font-size:12px}
+.sumline.tot .pc b,.sumline.tot>:last-child{font-weight:700}
+.sumline .lbl{overflow-wrap:anywhere}
+.sumline.tot{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:700;font-size:16px}
+.guar{background:var(--ok-tint);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:13px;margin:12px 0}
+.guar b{display:block;font-size:14px}
+.shbtn{display:flex;align-items:center;justify-content:center;gap:8px}
+.big{width:72px;height:72px;border-radius:50%;background:var(--ok-tint);display:grid;place-items:center;margin:8px auto 12px}
+.big svg{width:36px;height:36px;stroke:var(--ok);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.frhead{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.grid{gap:14px 10px!important;padding:16px 14px!important}
+.cat{font-size:12.5px!important}
+.cat .ico{width:100%!important;height:auto!important;aspect-ratio:1/0.92;border-radius:14px!important;background:radial-gradient(circle at 50% 35%,#FFFFFF 0%,#F4F4F6 55%,#E8E8EC 100%)!important}
+svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:none}
+.job .art{background:linear-gradient(180deg,#F9F9F9,#ECECEC)!important}
+.job .art svg.art{width:64px!important;height:64px!important}
+.bk .ico svg.art{width:38px!important;height:38px!important}
+.bk .ico{background:linear-gradient(180deg,#F9F9F9,#ECECEC)!important}
+.feat .nm{display:flex;align-items:center;gap:8px;margin:2px 0 2px}
+.feat .nm h3{margin:0;font-size:22px}
+.feat .nm .spark{flex:0 0 28px;height:28px;border-radius:9px}.feat .nm .spark svg{width:16px;height:16px}
+.feat .tl{margin:0 0 8px;font-weight:600;color:var(--purple-ink);font-size:14px}
+.inwrap{position:relative}
+.inwrap textarea.job-in{padding-right:60px}
+.mic{position:absolute;right:10px;bottom:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center}
+.mic svg{width:22px;height:22px;stroke:var(--purple);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mic.live{background:var(--purple);border-color:var(--purple);animation:ring 1.2s ease-out infinite}
+.mic.live svg{stroke:#fff}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(96,40,224,.45)}100%{box-shadow:0 0 0 14px rgba(96,40,224,0)}}
+.oos{background:var(--amber-tint);border-radius:12px;padding:12px 14px;margin:0 0 14px;color:#4a2b00}
+.oos b{display:block;font-size:15px;margin-bottom:4px;color:var(--amber)}
+.oos p{margin:0 0 10px;font-size:14px}
+.oos .chips{margin-bottom:10px}
+.oos .out{font-size:13px;font-weight:600;color:var(--ok);margin-top:8px}
+.hh-right{display:flex;gap:10px;align-items:flex-start}
+.wallet{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:0}
+.wallet .wic{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.wallet .wic svg{width:22px;height:22px}
+.wallet .bal{margin-top:-8px;background:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 8px;box-shadow:0 1px 2px rgba(0,0,0,.2);position:relative;color:var(--ink)}
+.fine{font-size:12px;color:var(--muted);padding:0 16px 14px;margin:0}
+.preview{margin:14px;border:1px dashed #BDB1EA;border-radius:12px;padding:14px;background:#fff}
+.preview .btns{display:flex;gap:8px;margin-top:10px}
+.preview .btns .btn{flex:1;width:auto}
+.reply{margin-top:10px;font-size:13px;color:var(--ok);font-weight:600;min-height:18px}
+</style>
+<style>
+/* Bookings, sheets, other tabs */
+.bk{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.bk .ico{flex:0 0 44px;height:44px;border-radius:10px;background:var(--soft);display:grid;place-items:center}
+.bk .ico svg{width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.bk .meta{flex:1}
+.bk b{display:block;font-size:15px}
+.bk small{color:var(--muted)}
+.bk .acts{display:flex;gap:12px;align-items:center;margin-top:10px}
+.helpbtn{border:1px solid var(--line);background:#fff;color:var(--purple);font-weight:600;border-radius:8px;padding:6px 14px;font-size:14px}
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none;align-items:flex-end}
+.overlay.on{display:flex}
+.sheet{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:18px 16px 20px;max-height:92%;overflow-y:auto}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.sheet .sub{margin-bottom:12px}
+.sheet textarea{width:100%;min-height:76px;border:1px solid #CFCFCF;border-radius:10px;padding:10px;font:inherit;font-size:15px;margin:8px 0 14px}
+.empty{padding:60px 24px;text-align:center}
+.empty p{color:var(--muted)}
+.toast{position:absolute;left:16px;right:16px;bottom:78px;background:#17171c;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;z-index:12;display:none}
+.toast.on{display:block}
+
+/* Feel-good buttons */
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+.btn{border-radius:14px;background:linear-gradient(180deg,#7A3FF0,#5B21D6);border-color:#5B21D6;box-shadow:0 4px 12px rgba(91,33,214,.28);transition:transform .15s var(--ease),box-shadow .15s var(--ease),filter .15s}
+.btn:active:not([disabled]){transform:scale(.97);box-shadow:0 2px 6px rgba(91,33,214,.25)}
+.btn.ghost{background:#fff;color:var(--purple);box-shadow:none;border-color:#CDBDF6}
+.btn.ghost:active:not([disabled]){background:var(--purple-tint)}
+.btn[disabled]{box-shadow:none;filter:saturate(.6)}
+.fbar{box-shadow:0 -6px 16px rgba(0,0,0,.05);border-top:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#q-list .q{margin-bottom:22px}
+#q-list .q>b{font-size:15.5px;margin-bottom:10px;letter-spacing:.1px}
+.chip{border-radius:12px;transition:background .15s,border-color .15s,box-shadow .15s,transform .12s var(--ease)}
+.chip:active{transform:scale(.97)}
+#q-list .chips{gap:10px}
+#q-list .chip{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:10px 14px;font-size:14.5px;line-height:1.3;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+#q-list .chip.on{box-shadow:0 0 0 1px var(--purple),0 4px 12px rgba(91,33,214,.15)}
+#q-list .chips.seg-row{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+#q-list .chips.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#q-list .chips.list{display:grid;grid-template-columns:minmax(0,1fr)}
+#q-list .chips.grid2 .chip,#q-list .chips.list .chip{justify-content:flex-start;text-align:left}
+#q-list .chips.seg-row .chip{text-align:center}
+#q-list .chips.list .chip,#q-list .chips.grid2 .chip{position:relative;padding-left:12px}
+#q-list .chips.list .chip::before,#q-list .chips.grid2 .chip::before{content:"";flex:none;width:20px;height:20px;border:1.5px solid #BDBDBD;border-radius:50%;background:#fff center/12px no-repeat;transition:all .15s}
+#q-list .chips.multi .chip::before{border-radius:6px}
+#q-list .chips.list .chip.on::before,#q-list .chips.grid2 .chip.on::before{border-color:var(--purple);background-color:var(--purple);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+#q-list .chips.seg-row .chip.on::after{content:"";width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B21D6' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.unitbox{box-shadow:0 1px 3px rgba(0,0,0,.05)}
+@media (prefers-reduced-motion:reduce){.btn,.chip{transition:none}.btn:active,.chip:active{transform:none}}
+
+.nextrow{justify-content:center;padding:4px 14px 8px}
+.nextrow .link{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px}
+.seg .chip{min-height:50px;display:flex;align-items:center;justify-content:center;line-height:1.25;font-size:13.5px;border-radius:12px}
+.seg .chip.on{box-shadow:0 0 0 1px var(--purple),0 4px 12px rgba(91,33,214,.15)}
+.pros .pro{border-radius:14px;min-height:56px;transition:background .15s,border-color .15s,box-shadow .15s}
+.pros .pro.on{box-shadow:0 0 0 1px var(--purple),0 4px 12px rgba(91,33,214,.12)}
+.fbar .btn{min-height:48px}
+
+.prom h4{display:flex;align-items:center;gap:10px;font-size:15px}
+.prom .shield{flex:none;width:26px;height:28px}
+.prom ul{gap:9px}
+.prom li{font-size:14px;color:#3a3a3a}
+.prom li svg{stroke:#555!important}
+.prom.mini{padding:12px 16px}
+.prom.mini h4{font-size:14px;margin-bottom:6px}
+.prom.mini .shield{width:20px;height:22px}
+.prom.mini li{font-size:13px}
+.guar+.prom{border:1px solid var(--line);border-radius:12px;margin:0 0 12px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6028E0"/><stop offset="1" stop-color="#F06BB8"/></linearGradient><linearGradient id="g-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE0C4"/><stop offset="1" stop-color="#F0B48A"/></linearGradient>
+<linearGradient id="g-hairD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B3A29"/><stop offset="1" stop-color="#3A2218"/></linearGradient>
+<linearGradient id="g-towel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3E3EC"/></linearGradient>
+<linearGradient id="g-robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F6FA"/><stop offset="1" stop-color="#D4D4E0"/></linearGradient>
+<linearGradient id="g-mask" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE0A2"/><stop offset="1" stop-color="#8FBD6E"/></linearGradient>
+<linearGradient id="g-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5675D"/><stop offset="1" stop-color="#C2352D"/></linearGradient>
+<linearGradient id="g-grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4BCC6"/><stop offset="1" stop-color="#7A8490"/></linearGradient>
+<linearGradient id="g-ac" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1E5EA"/></linearGradient>
+<linearGradient id="g-air" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED2FF" stop-opacity=".9"/><stop offset="1" stop-color="#9ED2FF" stop-opacity="0"/></linearGradient>
+<linearGradient id="g-wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E2AA72"/><stop offset="1" stop-color="#B97A3C"/></linearGradient>
+<linearGradient id="g-yel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9E27A"/><stop offset="1" stop-color="#E2BC33"/></linearGradient>
+<linearGradient id="g-org" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F58A5C"/><stop offset="1" stop-color="#D0522A"/></linearGradient>
+<linearGradient id="g-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A606A"/><stop offset="1" stop-color="#2A2E35"/></linearGradient>
+<linearGradient id="g-cuc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B5DE95"/><stop offset="1" stop-color="#78B358"/></linearGradient><linearGradient id="g-pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC1D3"/><stop offset="1" stop-color="#EE6C98"/></linearGradient>
+<linearGradient id="g-pink2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE0EA"/><stop offset="1" stop-color="#F7A1BE"/></linearGradient>
+<linearGradient id="g-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DBDF7"/><stop offset="1" stop-color="#3877D1"/></linearGradient>
+<linearGradient id="g-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55D6C8"/><stop offset="1" stop-color="#17968D"/></linearGradient>
+<linearGradient id="g-leaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86D08A"/><stop offset="1" stop-color="#4FA15A"/></linearGradient><linearGradient id="g-cyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".18" stop-color="#fff" stop-opacity=".65"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+<radialGradient id="g-bub" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#E3F2FF"/><stop offset="1" stop-color="#9FCDF5"/></radialGradient>
+<radialGradient id="g-pol" cx=".3" cy=".25" r=".9"><stop offset="0" stop-color="#FF8F8F"/><stop offset="1" stop-color="#C92B3C"/></radialGradient>
+<linearGradient id="g-chrome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8F99A6"/><stop offset=".35" stop-color="#F4F6F8"/><stop offset=".7" stop-color="#B4BCC6"/><stop offset="1" stop-color="#7C8693"/></linearGradient>
+<filter id="f-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter></defs></svg>
+<main class="stage">
+<aside class="panel">
+  <h1>Job Card</h1>
+  <p>A concept prototype for a product case study. It is not the Urban Company app. Nothing is booked or paid, and every price is illustrative.</p>
+  <h2>Try it</h2>
+  <ol>
+    <li>Tap <b>Job Card</b> in the bottom bar, or <b>Describe your job</b> on Home.</li>
+    <li>Type the job in your own words, for example "two ACs making noise" or "stomach waxing with RICA gold wax for women, Luxe".</li>
+    <li>Check the answers that were filled in for you and change anything that is wrong.</li>
+    <li>Open your Job Card and share it, or visit the <b>Bookings</b> tab to see the reminder preview.</li>
+  </ol>
+  <h2>What is real</h2>
+  <div class="legend">
+    <div><span class="tag live">Live</span><span>Reading your message, the follow-up questions and the Job Card.</span></div>
+    <div><span class="tag sim">Simulated</span><span>Price ranges, sample professionals and past bookings.</span></div>
+    <div><span class="tag prev">Preview</span><span>The reminder and next-time note (Phase 2).</span></div>
+  </div>
+</aside>
+
+<div class="phone" id="phone">
+  <div class="strip">Concept prototype. Not the Urban Company app.</div>
+
+  <section class="screen on" id="s-home" aria-label="Home">
+    <div class="homehead">
+      <div class="hh-top">
+        <div><h1>Home</h1><button class="loc" type="button">Delhi, India &#9662;</button></div>
+        <div class="hh-right"><button class="wallet" type="button" id="wallet" aria-label="Wallet, balance 0 rupees"><span class="wic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3" fill="url(#sg)" stroke="none"/><path d="M3 9a3 3 0 0 1 3-3h10" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/><rect x="14" y="11.500" width="7" height="4" rx="2" fill="#fff" stroke="none"/><circle cx="16.500" cy="13.500" r="0.900" fill="#6028E0" stroke="none"/></svg></span><span class="bal">₹0</span></button><div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div></div>
+      </div>
+      <button class="searchbar" type="button" id="open-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search for a service</button>
+    </div>
+    <div class="feat">
+      <span class="badge">NEW</span>
+      <div class="nm"><span class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span><h3>Job Card</h3></div>
+      <p class="tl">Know the scope and price before you book</p>
+      <p>Describe your need or add a photo. Get a Job Card with what is included, a price range and your professional preference, then book in one flow.</p>
+      <button class="btn" type="button" id="open-input">Describe your job</button>
+    </div>
+    <div class="grid" id="catgrid"></div>
+    <div class="divider"></div>
+    <div class="sec"><h3>Popular jobs</h3></div>
+    <div class="row" id="jobrow"></div>
+  </section>
+
+  <section class="screen" id="s-search" aria-label="Search">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <input class="sbox" id="search-in" placeholder="Look for services" aria-label="Look for services">
+    </div>
+    <div class="pad">
+      <p class="sectitle">Trending searches</p>
+      <div class="chips" id="trend"></div>
+    </div>
+    <div class="divider"></div>
+    <div class="pad">
+      <p class="sectitle aititle"><span>Ask anything with AI</span><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></p>
+      <div id="prompts"></div>
+      <button class="btn ghost" type="button" id="else-btn" style="margin-top:6px">Looking for something else</button>
+    </div>
+  </section>
+
+  <section class="screen flex" id="s-input" aria-label="Describe your job">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>Job Card</h2>
+    </div>
+    <div class="pad">
+      <div class="aihero"><div class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></div><div><b>Job Card assistant</b><span>Tell me the job. I work out the scope and a price range, and flag what you should confirm.</span></div></div>
+      <p class="h3">What can we help you with?</p>
+      <p class="sub" style="margin-bottom:12px">Describe the job in your own words. This prototype works for three services: AC service, home cleaning and salon at home.</p>
+      <div class="inwrap"><textarea class="job-in" id="job-text" placeholder="Type, or tap the mic and speak. Example: two ACs making a noise" aria-label="Describe your job"></textarea><button class="mic" type="button" id="mic" aria-label="Speak your need" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+      <div class="oos" id="oos" style="display:none" role="status"></div>
+      <div class="status" id="ai-status">Checking if AI is available here...</div>
+      <p class="sub" style="margin-bottom:8px">Or start from an example</p>
+      <div class="chips" id="examples"></div>
+    </div>
+    <div class="fbar"><button class="btn" type="button" id="go-q" disabled>Continue</button></div>
+  </section>
+
+  <section class="screen flex" id="s-questions" aria-label="Quick questions">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>A few quick questions</h2>
+    </div>
+    <div class="pad">
+      <div class="note" id="q-note"></div>
+      <div id="q-list"></div>
+    </div>
+    <div class="fbar"><button class="btn" type="button" id="go-card" disabled>Get my Job Card</button></div>
+  </section>
+
+  <section class="screen" id="s-think" aria-label="Preparing your Job Card">
+    <div class="think">
+      <div class="pulse"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></div>
+      <h3>Preparing your Job Card</h3>
+      <p class="sub" id="think-sub"></p>
+      <ul class="steps" id="think-steps"></ul>
+      <div class="mode" id="think-mode"></div>
+    </div>
+  </section>
+
+  <section class="screen flex" id="s-card" aria-label="Your Job Card">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>Your Job Card</h2>
+    </div>
+    <p class="lead" id="c-lead"></p>
+    <div class="card">
+      <div class="byline"><span class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span><span id="c-by"></span><span class="cert" id="c-cert"></span></div>
+      <div class="card-top"><div class="kicker" id="c-kicker"></div><h3 id="c-title"></h3><p id="c-sum"></p></div>
+      <div class="price"><span class="amt" id="c-amt"></span><span class="pill" id="c-pill"></span><p id="c-tagnote"></p><p id="c-time"></p></div>
+      <div class="blk why"><h4>Why I chose this</h4><ul id="c-why"></ul></div>
+      <div class="blk" id="c-photo-blk" style="display:none"><h4>Your photo</h4><img class="photoin" id="c-photo" alt="Photo you added"></div>
+      <div class="blk"><h4>Included</h4><ul id="c-in"></ul></div>
+      <div class="blk"><h4>Not included</h4><ul id="c-out"></ul></div>
+      <div class="blk"><h4>Please confirm</h4><ul id="c-check"></ul></div>
+      <div id="c-prom"></div>
+      <div class="blk">
+        <h4>Professional preference</h4>
+        <div class="seg" id="pro-seg">
+          <button class="chip on" type="button" data-pro="same">Same as last time</button>
+          <button class="chip" type="button" data-pro="best">Best available</button>
+          <button class="chip" type="button" data-pro="choose">Choose</button>
+        </div>
+        <input class="tin" id="pro-q" placeholder="Search a professional a friend recommended" aria-label="Search a professional" style="display:none;margin-top:10px" maxlength="40">
+        <div class="pros" id="pros"></div>
+        <p class="sub" style="margin-top:8px" id="pro-note"></p>
+      </div>
+    </div>
+    <div class="nextrow" id="nextrow"></div>
+    <div class="fb"><span>Was this Job Card clear?</span><button class="thumb" type="button" id="th-up" aria-label="Yes, clear"><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8c1.5 0 2.5 1 2 3l-1 4h6a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 17 20H7"/></svg></button><button class="thumb" type="button" id="th-down" aria-label="No, not clear"><svg viewBox="0 0 24 24"><path d="M7 13V4H4v9zM7 13l4 8c1.5 0 2.5-1 2-3l-1-4h6a2 2 0 0 0 2-2.3l-1-6A2 2 0 0 0 17 4H7"/></svg></button></div>
+    <p class="fine">Illustrative range for this prototype. The real app would use its own rate card and live availability. Professionals shown are samples. AI-assisted: please check important details.</p>
+    <div class="fbar">
+      <button class="btn ghost" type="button" id="go-share">Share with my circle</button>
+      <button class="btn" type="button" id="go-book">Continue to booking</button>
+    </div>
+  </section>
+
+  <section class="screen flex" id="s-share" aria-label="Share your Job Card">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>Share with my circle</h2>
+    </div>
+    <div class="pad">
+      <p class="h3">Send this Job Card to a friend</p>
+      <p class="sub" style="margin-bottom:12px">They see the same card and can reply "Looks fair" or "Ask about this".</p>
+      <div id="sh-card"></div>
+    </div>
+    <div class="pad" style="padding-top:0">
+      <button class="btn shbtn" type="button" id="sh-wa">Share via WhatsApp</button>
+      <button class="btn ghost shbtn" type="button" id="sh-ig" style="margin-top:10px">Share via Instagram</button>
+      <p class="sub" style="margin-top:12px"><span class="tag sim">Simulated</span> Nothing is sent. Tapping a button shows what your friend would see.</p>
+    </div>
+  </section>
+
+  <section class="screen flex" id="s-friend" aria-label="Friend's view">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>Your friend's view</h2>
+      <span class="tag sim">Simulated</span>
+    </div>
+    <div class="pad">
+      <div class="frhead"><span class="ava" aria-hidden="true">F</span><span id="fr-via"></span></div>
+      <div id="fr-card"></div>
+      <div class="two" style="margin-top:14px">
+        <button class="btn ghost" type="button" id="fr-fair">Looks fair</button>
+        <button class="btn ghost" type="button" id="fr-ask">Ask about this</button>
+      </div>
+      <div id="fr-qwrap" style="display:none;margin-bottom:8px"><div class="chips" id="fr-q" style="margin-bottom:8px"></div><label for="fr-msg" class="sub" style="display:block;margin:6px 0 0">Or write your own question</label><textarea class="msgbox" id="fr-msg" maxlength="200" placeholder="Type a message to the sender" aria-label="Your own message to the sender"></textarea><button class="btn small" type="button" id="fr-send" disabled>Send message</button></div>
+      <div class="reply" id="fr-out" aria-live="polite"></div>
+    </div>
+    <div class="fbar"><button class="btn" type="button" id="fr-back">Back to my Job Card</button></div>
+  </section>
+
+  <section class="screen flex" id="s-add" aria-label="Add another service">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>Your booking</h2>
+    </div>
+    <div class="pad">
+      <div id="add-cart"></div>
+      <div class="bubble"><span class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span><span id="add-q"></span></div>
+      <div class="two" id="add-yn">
+        <button class="btn ghost" type="button" id="add-yes">Yes, add one</button>
+        <button class="btn ghost" type="button" id="add-no">No, continue</button>
+      </div>
+      <div id="add-panel" style="display:none">
+        <div class="chips" id="add-cats" style="margin-bottom:12px"></div>
+        <div id="add-list"></div>
+        <button class="link" type="button" id="add-desc" style="margin-top:6px">Describe another job instead</button>
+      </div>
+    </div>
+    <div class="fbar col">
+      <div class="sumline" style="padding:0"><span id="add-count"></span><b id="add-total"></b></div>
+      <button class="btn" type="button" id="go-slot">Choose a time slot</button>
+    </div>
+  </section>
+
+  <section class="screen flex" id="s-slot" aria-label="Choose a time slot">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>Choose a time slot</h2>
+    </div>
+    <div class="pad">
+      <div id="svc-list"></div>
+      <p class="sub" id="slot-dur" style="margin:4px 0 12px"></p>
+      <div class="dates" id="dates"></div>
+      <div class="slots" id="slots"></div>
+      <div class="key"><span><i style="background:#fff"></i>Available</span><span><i style="background:var(--soft);border-style:dashed"></i>Booked</span><span><i style="background:var(--purple)"></i>Selected</span><span id="key-mine"><i style="background:#F1EDFC;border-style:dashed"></i>Your other service</span></div>
+      <p class="sub" id="slot-hint" style="margin:8px 0 12px"></p>
+      <button class="btn ghost" type="button" id="slot-remind">Remind me when a slot opens</button>
+      <div class="reply" id="slot-rem-out" aria-live="polite" style="color:var(--ink);font-weight:500"></div>
+    </div>
+    <div class="fbar"><button class="btn" type="button" id="go-review" disabled>Continue</button></div>
+  </section>
+
+  <section class="screen flex" id="s-review" aria-label="Address and booking">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>Address and booking</h2>
+    </div>
+    <div class="pad">
+      <p class="h3" style="margin-bottom:8px">Select address</p>
+      <div id="addr-list"></div>
+      <input class="tin" id="addr-new" placeholder="Type a new address" aria-label="New address" style="display:none;margin-top:6px" maxlength="120">
+      <p class="sub" style="margin:6px 0 16px">Sample addresses only. Please do not type a real address in this prototype.</p>
+      <p class="h3" style="margin-bottom:8px">Booking summary</p>
+      <div id="rv-lines"></div>
+      <div class="guar" id="rv-guar"></div>
+      <div id="rv-prom"></div>
+    </div>
+    <div class="fbar col">
+      <div class="sumline" style="padding:0"><span>Total (range)</span><b id="rv-total"></b></div>
+      <button class="btn" type="button" id="book-now" disabled>Book now</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-done" aria-label="Booking complete">
+    <div class="pad" style="padding-top:36px;text-align:center">
+      <div class="big"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></div>
+      <p class="h3">Booking confirmed (simulated)</p>
+      <p class="sub" id="dn-when"></p>
+    </div>
+    <div class="pad" style="padding-top:0">
+      <div id="dn-lines"></div>
+      <div class="note" style="margin-top:12px"><b>This is the end of the prototype.</b> Nothing was booked, no message was sent and no data was stored. In the real app, the booking would be created here.</div>
+      <div id="dn-pros" style="margin-top:14px"></div>
+      <button class="btn" type="button" id="dn-start">Start over</button>
+    </div>
+  </section>
+
+
+  <section class="screen" id="s-bookings" aria-label="Bookings">
+    <div class="appbar">
+      <h2>My bookings</h2>
+      <button class="helpbtn" type="button">Help</button>
+    </div>
+    <div class="pad" style="padding-bottom:6px"><p class="sectitle" style="margin:0">Previous bookings</p><p class="sub">Sample bookings for this prototype.</p></div>
+    <div id="bk-list"></div>
+  </section>
+
+  <section class="screen" id="s-other" aria-label="Not in this prototype">
+    <div class="empty">
+      <p class="h3" id="other-title"></p>
+      <p>This tab is not part of the prototype. The Job Card lives on Home, in search and in Bookings.</p>
+      <button class="btn" type="button" id="other-home">Back to UC</button>
+    </div>
+  </section>
+
+  <nav class="tabbar" id="tabbar" aria-label="Main tabs"></nav>
+
+  <div class="overlay" id="ov-book">
+    <div class="sheet" role="dialog" aria-label="Ready to book">
+      <h3>Ready to book</h3>
+      <p class="sub">This prototype stops here and never books. In the real app, your Job Card carries into slot selection and payment, with your professional preference filled in.</p>
+      <button class="btn" type="button" data-close="ov-book">Back to my Job Card</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-remind">
+    <div class="sheet" role="dialog" aria-label="Reminder preview">
+      <span class="tag prev">Preview, not live</span>
+      <h3 style="margin-top:8px" id="rm-title">Set a reminder</h3>
+      <p class="sub">You pick the gap and add one line for next time. Skipping is always just as easy.</p>
+      <b style="font-size:14px">Remind me in</b>
+      <div class="chips" id="rm-gap" style="margin:8px 0 12px"></div>
+      <b style="font-size:14px">Note for next time</b>
+      <textarea id="rm-note" placeholder="Example: same professional, mornings" aria-label="Note for next time"></textarea>
+      <button class="btn" type="button" id="rm-save">Save reminder</button>
+      <div id="rm-out"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function inr(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild)}
+
+var ICON={
+  home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  beauty:'<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',
+  native:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 7h4M10 11h4"/>',
+  cleaning:'<path d="M9 3h6v4H9zM8 7h8l1 4v10H7V11z"/>',
+  repairs:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  bookings:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>',
+  ac:'<rect x="3" y="5" width="18" height="8" rx="2"/><path d="M7 17c0 1.5-1 2-1 3M12 17c0 1.5-1 2-1 3M17 17c0 1.5-1 2-1 3"/>',
+  broom:'<path d="M14 3l5 5-6 3-2-2zM11 9l-7 8 3 3 8-7"/>',
+  scissors:'<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 18M8 15.5L20 6"/>',
+  all:'<circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
+  bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  roller:'<rect x="4" y="4" width="14" height="6" rx="1.5"/><path d="M18 7h2v5h-8v4M10 16h4v5h-4z"/>',
+  check:'<path d="M5 12l4 4 10-10"/>',
+  dash:'<path d="M6 12h12"/>'
+};
+var ARTS={
+ woman:'<ellipse cx="32" cy="58.500" rx="20" ry="3" fill="#3A2A55" opacity=".18" filter="url(#f-soft)"/><g transform="rotate(8 40 34)"><rect x="35" y="30" width="13" height="27" rx="6" fill="url(#g-pink)"/><rect x="38" y="35" width="2.600" height="16" rx="1.300" fill="#fff" opacity=".5"/><circle cx="41.500" cy="38" r="2" fill="#fff" opacity=".85"/></g><rect x="12" y="12" width="40" height="24" rx="11" fill="url(#g-pink)"/><rect x="12" y="12" width="40" height="24" rx="11" fill="url(#g-cyl)"/><rect x="17" y="15" width="26" height="4" rx="2" fill="#fff" opacity=".55"/><rect x="5" y="16" width="11" height="16" rx="4" fill="url(#g-dark)"/><rect x="7" y="19" width="2" height="10" rx="1" fill="#fff" opacity=".3"/><circle cx="44" cy="24" r="4.500" fill="#fff" opacity=".85"/><circle cx="44" cy="24" r="2" fill="#EE6C98"/><path d="M3 38c3 1 5 3 6 6M2 46c3 .5 5 2 6 5" stroke="#F7A1BE" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="54" cy="8" r="1.600" fill="#FFD76B"/><circle cx="58" cy="16" r="1.100" fill="#FFD76B"/>',
+ man:'<ellipse cx="32" cy="58.500" rx="17" ry="3" fill="#3A2A55" opacity=".18" filter="url(#f-soft)"/><rect x="20" y="15" width="24" height="42" rx="10" fill="url(#g-blue)"/><rect x="20" y="15" width="24" height="42" rx="10" fill="url(#g-cyl)"/><rect x="24" y="20" width="3" height="28" rx="1.500" fill="#fff" opacity=".45"/><rect x="18" y="6" width="28" height="12" rx="3" fill="url(#g-chrome)"/><rect x="20.0" y="6" width="2" height="6" rx=".6" fill="#4C5560"/><rect x="23.7" y="6" width="2" height="6" rx=".6" fill="#4C5560"/><rect x="27.4" y="6" width="2" height="6" rx=".6" fill="#4C5560"/><rect x="31.1" y="6" width="2" height="6" rx=".6" fill="#4C5560"/><rect x="34.8" y="6" width="2" height="6" rx=".6" fill="#4C5560"/><rect x="38.5" y="6" width="2" height="6" rx=".6" fill="#4C5560"/><rect x="42.2" y="6" width="2" height="6" rx=".6" fill="#4C5560"/><rect x="26" y="26" width="12" height="7" rx="3.500" fill="#fff" opacity=".9"/><circle cx="32" cy="29.500" r="2.200" fill="#2FB36B"/><rect x="28" y="40" width="8" height="3" rx="1.500" fill="#fff" opacity=".6"/><path d="M9 14l-4-3M10 22l-5 0M9 30l-4 3" stroke="#6C7480" stroke-width="1.800" stroke-linecap="round" opacity=".6"/><circle cx="54" cy="12" r="1.600" fill="#FFD76B"/><circle cx="56" cy="24" r="1.100" fill="#FFD76B"/>',
+ vac:'<ellipse cx="32" cy="58" rx="22" ry="3.200" fill="#3A2A55" opacity=".18" filter="url(#f-soft)"/><circle cx="18" cy="21" r="5" fill="url(#g-bub)" stroke="#9FCDF5" stroke-width="1"/><circle cx="27" cy="13" r="3.800" fill="url(#g-bub)" stroke="#9FCDF5" stroke-width="1"/><circle cx="11" cy="14" r="3" fill="url(#g-bub)" stroke="#9FCDF5" stroke-width="1"/><circle cx="25" cy="24" r="2.600" fill="url(#g-bub)" stroke="#9FCDF5" stroke-width="1"/><path d="M8 32h25l-3.500 25H11.500z" fill="url(#g-blue)"/><path d="M8 32h25l-3.500 25H11.500z" fill="url(#g-cyl)"/><ellipse cx="20.500" cy="32" rx="12.500" ry="3.800" fill="#CFE9FC"/><ellipse cx="20.500" cy="32.500" rx="10" ry="2.400" fill="#8EC3EF"/><path d="M8.500 31c0-12 24-12 24 0" stroke="url(#g-chrome)" stroke-width="2.200" fill="none" stroke-linecap="round"/><rect x="12.500" y="40" width="15" height="4.500" rx="2.200" fill="#fff" opacity=".4"/><rect x="41" y="35" width="15" height="22" rx="5.500" fill="url(#g-teal)"/><rect x="41" y="35" width="15" height="22" rx="5.500" fill="url(#g-cyl)"/><rect x="43.500" y="39" width="3" height="12" rx="1.500" fill="#fff" opacity=".5"/><rect x="43" y="27" width="11" height="9" rx="2.500" fill="url(#g-dark)"/><path d="M54 30h5.500" stroke="#2A2E35" stroke-width="3.200" stroke-linecap="round"/><circle cx="61" cy="24.500" r="1.300" fill="#8EC9F5"/><circle cx="58" cy="21" r="1" fill="#8EC9F5"/><circle cx="62" cy="29" r="1" fill="#8EC9F5"/>',
+ ac:'<ellipse cx="32" cy="58" rx="22" ry="3" fill="#3A2A55" opacity=".14" filter="url(#f-soft)"/><rect x="5" y="12" width="54" height="24" rx="8" fill="url(#g-ac)" stroke="#CDD3DA" stroke-width="1"/><rect x="5" y="12" width="54" height="9" rx="6" fill="#fff" opacity=".7"/><rect x="11" y="17" width="22" height="3.500" rx="1.750" fill="#C9D0D8"/><circle cx="51" cy="19" r="2.400" fill="#4FA8F5"/><rect x="9" y="30" width="46" height="3.500" rx="1.750" fill="#C3CAD3"/><path d="M11 38h42l6 20H5z" fill="url(#g-air)"/><path d="M19 42c-2 5 2 8 0 14M32 42c-2 5 2 8 0 14M45 42c-2 5 2 8 0 14" stroke="#fff" stroke-width="2.200" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="14" cy="50" r="1.300" fill="#fff"/><circle cx="51" cy="48" r="1.300" fill="#fff"/>',
+ tools:'<ellipse cx="32" cy="58" rx="19" ry="3" fill="#3A2A55" opacity=".16" filter="url(#f-soft)"/><g transform="rotate(40 32 32)"><rect x="29" y="15" width="6" height="42" rx="3" fill="url(#g-chrome)"/><circle cx="32" cy="14" r="9" fill="url(#g-chrome)"/><rect x="29" y="2" width="6" height="11" fill="#fff"/><rect x="30" y="17" width="1.800" height="34" rx=".9" fill="#fff" opacity=".6"/></g><g transform="rotate(-40 32 32)"><rect x="28.500" y="30" width="7" height="27" rx="3.500" fill="url(#g-org)"/><rect x="30" y="33" width="1.800" height="19" rx=".9" fill="#fff" opacity=".45"/><rect x="30.800" y="5" width="2.400" height="26" rx="1.200" fill="url(#g-chrome)"/></g>',
+ roller:'<ellipse cx="32" cy="58.500" rx="14" ry="2.800" fill="#3A2A55" opacity=".18" filter="url(#f-soft)"/><rect x="7" y="8" width="42" height="19" rx="7" fill="url(#g-yel)"/><rect x="7" y="8" width="42" height="19" rx="7" fill="url(#g-cyl)"/><rect x="12" y="11" width="31" height="3.600" rx="1.800" fill="#fff" opacity=".5"/><path d="M49 17.500h6a3 3 0 0 1 3 3V31a3 3 0 0 1-3 3H33v7" stroke="url(#g-chrome)" stroke-width="3.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="27.500" y="40" width="11" height="18" rx="4.500" fill="url(#g-wood)"/><rect x="29.500" y="43" width="2.200" height="11" rx="1.100" fill="#fff" opacity=".4"/>',
+ lock:'<ellipse cx="32" cy="58.500" rx="17" ry="2.800" fill="#3A2A55" opacity=".18" filter="url(#f-soft)"/><rect x="19" y="5" width="24" height="52" rx="8" fill="url(#g-dark)"/><rect x="19" y="5" width="24" height="52" rx="8" fill="url(#g-cyl)"/><circle cx="31" cy="20" r="8" fill="#23262C" stroke="#8A919B" stroke-width="1.600"/><circle cx="31" cy="20" r="3" fill="#BFE0FF"/><circle cx="29.800" cy="18.800" r="1" fill="#fff"/><rect x="25" y="33" width="12" height="3.200" rx="1.600" fill="#8A919B"/><rect x="25" y="39" width="12" height="3.200" rx="1.600" fill="#8A919B"/><rect x="25" y="45" width="12" height="3.200" rx="1.600" fill="#8A919B"/><rect x="41" y="38" width="17" height="7" rx="3.500" fill="url(#g-chrome)"/>',
+ dots:'<circle cx="16" cy="16" r="4.500" fill="#2D2D2D"/><circle cx="32" cy="16" r="4.500" fill="#2D2D2D"/><circle cx="48" cy="16" r="4.500" fill="#2D2D2D"/><circle cx="16" cy="32" r="4.500" fill="#2D2D2D"/><circle cx="32" cy="32" r="4.500" fill="#2D2D2D"/><circle cx="48" cy="32" r="4.500" fill="#2D2D2D"/><circle cx="16" cy="48" r="4.500" fill="#2D2D2D"/><circle cx="32" cy="48" r="4.500" fill="#2D2D2D"/><circle cx="48" cy="48" r="4.500" fill="#2D2D2D"/>'
+};
+var ALIAS={scissors:'woman',broom:'vac',bolt:'tools',all:'dots',native:'lock'};
+function art(name){var k=ALIAS[name]||name;var v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','0 0 64 64');v.setAttribute('class','art');v.setAttribute('aria-hidden','true');v.innerHTML=ARTS[k]||'';return v}
+function svg(name,cls){var s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');if(cls)s.setAttribute('class',cls);s.innerHTML=ICON[name];return s}
+
+/* ---------- Data ---------- */
+var CATS={
+  ac:{label:'AC service',icon:'ac',qs:[
+    {k:'units',q:'How many ACs?',opts:['1','2','3','4']}]},
+  clean:{label:'Home cleaning',icon:'broom',qs:[
+    {k:'bhk',q:'How big is the home?',opts:['1 BHK','2 BHK','3 BHK','4 BHK']},
+    {k:'area',q:'Home area in sq ft',kind:'num'},
+    {k:'furn',q:'How is it furnished?',opts:['Unfurnished','Semi-furnished','Fully furnished']},
+    {k:'cond',q:'How dirty is it?',opts:['Light','Normal','Heavy']}]},
+  salon:{label:'Salon at home',icon:'scissors',qs:[
+    {k:'who',q:'Who is it for?',opts:['Woman','Man']},
+    {k:'svc',q:'Which services?',opts:[],multi:true}]}
+};
+var SAL={
+  Woman:{Facial:[899,1599,60],Waxing:[799,1299,45],Threading:[99,249,20],Manicure:[599,899,45],Pedicure:[699,1099,50],'Full body massage':[1299,1899,60],'Back and shoulder massage':[799,1199,40],'Foot massage':[599,899,30],'Head massage':[349,549,20]},
+  Man:{Haircut:[199,349,30],'Beard trim':[149,299,20],'Hair colour':[799,1299,60],'Hair spa':[699,1199,45],Facial:[599,999,45],Waxing:[499,899,30],Manicure:[399,599,40],Pedicure:[599,899,45],Massage:[1099,1699,60]}
+};
+var SAL_IN={Haircut:'Haircut: wash, cut and styling',Facial:'Facial: cleanse, scrub and mask',Waxing:'Waxing: standard wax, area agreed on the day',Massage:'Massage: full body, with oil',Manicure:'Manicure: shape, cuticle care and polish','Beard trim':'Beard trim: shaping and clean-up','Hair colour':'Hair colour: application and wash, colour of your choice','Hair spa':'Hair spa: wash, mask and head massage',Threading:'Threading: eyebrows and upper lip',Pedicure:'Pedicure: soak, scrub, shape and polish','Full body massage':'Full body massage: with oil, relaxing','Back and shoulder massage':'Back and shoulder massage: tension relief','Foot massage':'Foot massage: soak and reflexology','Head massage':'Head massage: with oil'};
+var PROS=[{n:'Deepa R.',r:'4.8',j:'320 jobs'},{n:'Imran K.',r:'4.7',j:'210 jobs'},{n:'Sandeep M.',r:'4.9',j:'150 jobs'},{n:'Meera S.',r:'4.8',j:'280 jobs'},{n:'Rahul T.',r:'4.6',j:'175 jobs'},{n:'Farah A.',r:'4.9',j:'240 jobs'}];
+var RANGE={'1 BHK':[200,800],'2 BHK':[600,1600],'3 BHK':[1000,2000],'4 BHK':[2000,3000]};
+var EXTRA=[50,100]; /* illustrative extra per sq ft above the usual range, low and high */
+var APP={Refrigerator:[599,899,60],'Washing machine':[499,749,45],Microwave:[349,499,30],Oven:[399,599,30],Hob:[299,449,25],Chimney:[599,899,60],OTG:[349,499,30],'Air fryer':[249,399,20]};
+var APPJOB=['Refrigerator','Washing machine','Microwave','OTG','Air fryer'];
+var SEATS=[];for(var i=1;i<=12;i++)SEATS.push(i+' seater');
+var DSEATS=[];for(var j=2;j<=10;j++)DSEATS.push(j+' seater');
+var CARPETS=['Extra small (up to 25 sq ft)','Small (25 to 50 sq ft)','Medium (50 to 100 sq ft)','Large (100 to 150 sq ft)','Extra large (150 to 200 sq ft)'];
+var CARPET_P=[[299,449,30],[499,749,40],[799,1199,50],[1199,1699,60],[1599,2199,75]];
+var OTHERS=['Ottoman','Recliner / lounge chair, 1 seater','Recliner / lounge chair, 2 seater','Recliner / lounge chair, 3 seater','Study table and chair'];
+var OTHER_P={'Ottoman':[249,399,20],'Recliner / lounge chair, 1 seater':[349,499,30],'Recliner / lounge chair, 2 seater':[599,849,40],'Recliner / lounge chair, 3 seater':[899,1249,50],'Study table and chair':[299,449,25]};
+var MATT_P={'Single bed':[499,699,40],'Double bed':[699,999,50]};
+var KJOBS=['Kitchen cleaning','Chimney cleaning','Chimney and stove cleaning','Fridge cleaning'];
+var KFIX={'Chimney cleaning':[599,899,60,['Filter and body cleaning','Oil and grease removal']],'Chimney and stove cleaning':[899,1299,90,['Chimney filter and body cleaning','Stove and burner cleaning','Oil and grease removal']],'Fridge cleaning':[599,899,60,['Inside and outside cleaning','Shelves and trays washed']]};
+var BJOBS=['Intense bathroom cleaning','Move-in bathroom cleaning'];
+var BPRICE={'Intense bathroom cleaning':[599,849,90],'Move-in bathroom cleaning':[799,1099,105]};
+function sofaP(t){var n=parseInt(t,10);return [300+150*n,450+200*n,20+8*n]}
+function dtP(t){var n=parseInt(t,10);return [249+50*n,399+60*n,20+3*n]}
+var SC_ITEMS=['Sofa','Carpet','Dining table','Mattress','Other furniture'];
+var FULLQS=[{k:'bhk',q:'How big is the home?',opts:['1 BHK','2 BHK','3 BHK','4 BHK']},{k:'area',q:'Home area in sq ft',kind:'num'},{k:'htype',q:'What type of home is it?',opts:['Flat','Bungalow','Duplex']}];
+function QSF(cat){
+  if(cat==='salon'){
+    var qs=[{k:'who',q:'Who is it for?',opts:['Woman','Man']}],w=S.ans.who;
+    if(w==='Man'){
+      qs.push({k:'msec',q:'Which service do you want?',opts:MSECS});
+      if(S.ans.msec===MSECS[0]){
+        qs.push({k:'mtier',q:'Which salon range?',opts:['Royale','Prime']});
+        var mt=S.ans.mtier,mm=MSAL[mt];
+        if(mm){
+          qs.push({k:'mcat',q:'What do you need?',opts:mm.map(function(x){return x.c}),multi:true});
+          mm.forEach(function(c){if((S.ans.mcat||[]).indexOf(c.c)<0)return;
+            qs.push({k:'mi:'+mt+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true});
+            c.i.forEach(function(it){if(it.v&&(S.ans['mi:'+mt+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mv:'+mt+':'+it.n,q:it.n+': which option?',opts:it.v})});
+          });
+        }
+      }else if(S.ans.msec===MSECS[1]){
+        qs.push({k:'mst',q:'Which spa range?',opts:['Royale','Prime']});
+        var st=S.ans.mst,sm=MSPA[st];
+        if(sm){
+          qs.push({k:'msc',q:'What do you need?',opts:sm.map(function(x){return x.c}),multi:true});
+          sm.forEach(function(c){if((S.ans.msc||[]).indexOf(c.c)<0)return;
+            qs.push({k:'ms:'+st+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true});
+            c.i.forEach(function(it){if(it.v&&(S.ans['ms:'+st+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mx:'+st+':'+c.c+':'+it.n,q:c.c+', '+it.n+': how long?',opts:it.v})});
+          });
+        }
+      }
+    }
+    else if(w==='Woman'){
+      qs.push({k:'wsec',q:'Which service do you want?',opts:WSECS});
+      var sec=S.ans.wsec;
+      if(sec===WSECS[0]){
+        qs.push({k:'ltier',q:'Which salon range?',opts:['Luxe','Prime']});
+        if(LSAL[S.ans.ltier])qs.push({k:'lsv',q:'Which services?',opts:LSAL[S.ans.ltier].map(function(x){return x.n}),multi:true});
+        var LT=subTbl(S.ans);Object.keys(LT).forEach(function(svc){if(!subOn(S.ans,svc))return;
+          qs.push({k:'lss:'+svc,q:svc+': which services?',opts:LT[svc].map(function(x){return x.n}),multi:true});
+          LT[svc].forEach(function(it){if(!it.v||(S.ans['lss:'+svc]||[]).indexOf(it.n)<0)return;
+            qs.push({k:'lv:'+svc+':'+it.n,q:it.n+(it.m?': which areas?':': which option?'),opts:it.v.map(function(x){return x.v}),multi:!!it.m})});
+        });
+        if(waxOn(S.ans)){
+          qs.push({k:'wxs',q:'Waxing & threading: which services?',opts:WAXM.map(function(x){return x.n}),multi:true});
+          WAXM.forEach(function(it){if((S.ans.wxs||[]).indexOf(it.n)<0)return;
+            qs.push({k:'wv:'+it.n,q:it.n+(it.m?': which areas?':': which wax?'),opts:it.v.map(function(x){return x.v}),multi:!!it.m})});
+        }
+      }
+      else if(sec===WSECS[1]){
+        qs.push({k:'stier',q:'Which spa range?',opts:['Luxe','Prime']});
+        var tr=S.ans.stier,mu=SPAM[tr];
+        if(mu){
+          qs.push({k:'scat',q:'What do you need?',opts:mu.map(function(x){return x.c}),multi:true});
+          mu.forEach(function(c){if((S.ans.scat||[]).indexOf(c.c)<0)return;
+            qs.push({k:'si:'+tr+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true});
+            c.i.forEach(function(it){if(it.v&&(S.ans['si:'+tr+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'sv:'+tr+':'+it.n,q:it.n+': how long?',opts:it.v})});
+          });
+        }
+      }
+      else if(sec===WSECS[2]){
+        qs.push({k:'hcat',q:'What do you want for your hair?',opts:HAIR.map(function(x){return x.c}),multi:true});
+        HAIR.forEach(function(c){if((S.ans.hcat||[]).indexOf(c.c)<0)return;
+          qs.push({k:'hi:'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true});
+          c.i.forEach(function(it){if(it.v&&(S.ans['hi:'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'hv:'+it.n,q:it.n+': which option?',opts:it.v})});
+        });
+      }
+    }else qs.push({k:'svc',q:'Which services?',opts:[],multi:true});
+    return qs;
+  }
+  if(cat!=='clean')return CATS[cat].qs;
+  var first={k:'job',q:'What would you like cleaned?',opts:['Sofa & carpet','Full home','Kitchen','Bathroom','Appliances']},j=S.ans.job,COND={k:'cond',q:'How dirty is it?',opts:['Light','Normal','Heavy']};
+  if(j==='Full home'){
+    var q=[first].concat(FULLQS);
+    if(S.ans.htype==='Bungalow')q.push({k:'floors',q:'How many floors?',opts:['1','2','3','4']});
+    q.push({k:'furn',q:'How is it furnished?',opts:['Unfurnished','Semi-furnished','Fully furnished']});
+    if(S.ans.furn==='Semi-furnished'||S.ans.furn==='Fully furnished'){
+      q.push({k:'fapps',q:'Which appliances need cleaning?',opts:Object.keys(APP),multi:true,optional:true});
+      q.push({k:'fsofa',q:'Do you want sofa cleaning?',opts:['None'].concat(SEATS),optional:true});
+      q.push({k:'fmat',q:'Do you want mattress cleaning?',opts:['Single bed','Double bed'],multi:true,optional:true});
+    }
+    q.push(COND);return q;
+  }
+  if(j==='Sofa & carpet'){
+    var q2=[first,{k:'sc',q:'What needs cleaning?',opts:SC_ITEMS,multi:true}],it=S.ans.sc||[];
+    if(it.indexOf('Sofa')>-1)q2.push({k:'sofa',q:'How many seater is the sofa?',opts:SEATS});
+    if(it.indexOf('Carpet')>-1)q2.push({k:'carpet',q:'How big is the carpet?',opts:CARPETS});
+    if(it.indexOf('Dining table')>-1)q2.push({k:'dtable',q:'How many seater is the dining table?',opts:DSEATS});
+    if(it.indexOf('Mattress')>-1)q2.push({k:'mattress',q:'Which mattress?',opts:['Single bed','Double bed'],multi:true});
+    if(it.indexOf('Other furniture')>-1)q2.push({k:'other',q:'Which other furniture?',opts:OTHERS,multi:true});
+    return q2;
+  }
+  if(j==='Kitchen'){
+    var q3=[first,{k:'kjob',q:'What do you need?',opts:KJOBS}];
+    if(S.ans.kjob==='Kitchen cleaning'){q3.push({k:'ksize',q:'How big is the kitchen?',opts:['Small','Medium','Large']});q3.push(COND);q3.push({k:'kapps',q:'Also clean these appliances?',opts:['Microwave','Oven','Refrigerator','Hob'],multi:true,optional:true})}
+    return q3;
+  }
+  if(j==='Bathroom')return [first,{k:'btype',q:'Which cleaning?',opts:BJOBS},{k:'nb',q:'How many bathrooms?',opts:['1','2','3','4']}];
+  if(j==='Appliances')return [first,{k:'apps',q:'Which appliances?',opts:APPJOB,multi:true}];
+  return [first];
+}
+/* price lines for extras: returns {lo,hi,mn,lines} */
+function extrasOf(a){
+  var o={lo:0,hi:0,mn:0,lines:[]};
+  function add(lbl,p){o.lo+=p[0];o.hi+=p[1];o.mn+=p[2];o.lines.push(lbl)}
+  if(a.job==='Full home'){
+    (a.fapps||[]).forEach(function(x){add(x+' cleaning',APP[x])});
+    if(a.fsofa&&a.fsofa!=='None')add('Sofa cleaning, '+a.fsofa,sofaP(a.fsofa));
+    (a.fmat||[]).forEach(function(x){add('Mattress cleaning, '+x.toLowerCase(),MATT_P[x])});
+  }else{
+    var it=a.sc||[];
+    if(it.indexOf('Sofa')>-1)add('Sofa cleaning, '+a.sofa,sofaP(a.sofa));
+    if(it.indexOf('Carpet')>-1)add('Carpet cleaning, '+a.carpet.toLowerCase(),CARPET_P[CARPETS.indexOf(a.carpet)]);
+    if(it.indexOf('Dining table')>-1)add('Dining table cleaning, '+a.dtable,dtP(a.dtable));
+    if(it.indexOf('Mattress')>-1)(a.mattress||[]).forEach(function(x){add('Mattress cleaning, '+x.toLowerCase(),MATT_P[x])});
+    if(it.indexOf('Other furniture')>-1)(a.other||[]).forEach(function(x){add(x+' cleaning',OTHER_P[x])});
+  }
+  return o;
+}
+function cleanOther(a){
+  var lo,hi,tag='Fixed',title,inc,exc,mn,chk=[],why,note;
+  if(a.job==='Sofa & carpet'){
+    var ex=extrasOf(a);lo=ex.lo;hi=ex.hi;mn=ex.mn+30;
+    var nm=(a.sc||[]).map(function(x){return x.toLowerCase()});title=(nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm[nm.length-1]:nm[0])+' cleaning';title=title.charAt(0).toUpperCase()+title.slice(1);
+    inc=ex.lines.slice();exc=['Items not selected','Stain removal beyond standard treatment','Repair of damaged upholstery'];
+    why=['Each item has its own set rate by size, so I added up the ones you picked.','I only included the items you named.'];
+    note='Each item has a set price for its size. No extra charge for this scope.';
+    chk.push('Confirm the items: '+ex.lines.join('; ')+'.');
+  }else if(a.job==='Kitchen'){
+    if(KFIX[a.kjob]){var f=KFIX[a.kjob];lo=f[0];hi=f[1];mn=f[2];title=a.kjob;inc=f[3];exc=['Spare parts','Repairs'];why=['This is a set rate for the job you picked.','I added nothing you did not ask for.'];note='A set price for this scope. No extra charge.';chk.push('Confirm the job: '+a.kjob.toLowerCase()+'.')}
+    else{
+      var sm={Small:.85,Medium:1,Large:1.2}[a.ksize],cm={Light:.95,Normal:1,Heavy:1.15}[a.cond],ka=a.kapps||[];
+      lo=Math.round(1299*sm*cm/50)*50;hi=Math.round(1899*sm*cm/50)*50;tag='Estimate';
+      mn=Math.round(150*({Small:.8,Medium:1,Large:1.25}[a.ksize])/5)*5;
+      ka.forEach(function(x){lo+=APP[x][0];hi+=APP[x][1];mn+=APP[x][2]});
+      title='Kitchen cleaning, '+a.ksize.toLowerCase()+', '+a.cond.toLowerCase()+' grease'+(ka.length?', plus '+ka.join(', ').toLowerCase():'');
+      inc=['Counters, sink and outside of cabinets','Stove area and wall tiles degreasing','Floor scrub and window or exhaust wipe'].concat(ka.map(function(x){return x+': inside and outside cleaning'}));
+      exc=['Pest control','Chimney (book it separately)'].concat(['Microwave','Oven','Refrigerator','Hob'].filter(function(x){return ka.indexOf(x)===-1}).map(function(x){return x+' (not selected)'}));
+      why=['Kitchen size and how greasy it is decide the time and the price.','It is an estimate, because I have not seen the kitchen.'];
+      note='An estimate from the kitchen size and condition you gave. It changes only if the kitchen differs from what you described.';
+      chk.push('Confirm the condition: '+a.cond.toLowerCase()+' grease.');
+    }
+  }else if(a.job==='Bathroom'){
+    var n=parseInt(a.nb,10),per=BPRICE[a.btype];
+    lo=n*per[0];hi=n*per[1];mn=per[2]*n;
+    title=n+' bathroom'+(n>1?'s':'')+', '+a.btype.toLowerCase();
+    inc=a.btype==='Move-in bathroom cleaning'?['Full scrub of floor, walls and fittings','Toilet, washbasin and shower area','Window, exhaust and cabinet cleaning','Stain and hard-water treatment']:['Floor and wall tile cleaning','Toilet and washbasin cleaning','Standard cleaning materials'];
+    exc=['Plumbing repairs','Pest control'];
+    why=['The price is a set rate per bathroom, so it grows with the count.',a.btype==='Move-in bathroom cleaning'?'Move-in cleaning is a fuller scrub for an empty or new home, so it uses the higher rate.':'Intense cleaning is a deeper scrub than a regular clean.'];
+    note='The price is set before you book. No extra charge for this scope.';
+    chk.push('Confirm the number of bathrooms: '+n+'.');
+  }else{
+    var ap=a.apps;lo=0;hi=0;mn=0;ap.forEach(function(x){lo+=APP[x][0];hi+=APP[x][1];mn+=APP[x][2]});
+    title='Appliance cleaning: '+ap.join(', ');
+    inc=ap.map(function(x){return x+': inside and outside cleaning'});exc=['Repairs or part replacement','Gas refill or servicing of the machine'];
+    why=['Each appliance has its own set rate, so I added up the ones you picked.','I only included the appliances you named.'];
+    note='Each appliance has a set price. No extra charge for this scope.';
+    chk.push('Confirm the appliances: '+ap.join(', ')+'.');
+  }
+  if(!S.photo)chk.push('No photo added. A photo helps the professional prepare.');
+  return {kicker:'Home cleaning',title:title,sum:'From your message: '+S.text,low:lo,high:hi,tag:tag,note:note,inc:inc,exc:exc,time:'About '+mins(mn),priceText:rg(lo,hi),why:why,chk:chk,mins:mn};
+}
+var WSECS=['Salon for women','Spa for women','Hair studio for women'];
+var SALON_W=['Facial','Waxing','Threading','Manicure','Pedicure'];
+var SPA_W=['Full body massage','Back and shoulder massage','Foot massage','Head massage'];
+var SH=['Shade 2','Shade 3'];
+var HAIR=[
+ {c:'Blow dry & style',i:[{n:'Straight & smooth blow-dry',p:[499,699,45]},{n:'In curl / out curl blow-dry',p:[599,799,45]},{n:'Advanced buns',p:[799,1099,45],v:['Messy','Texture','Side','Low','High']},{n:'Hair straightening',p:[1499,2199,90]},{n:'Curls & waves',p:[799,1199,60]}]},
+ {c:'Cut & trim',i:[{n:'Haircut for girls',p:[349,499,30]},{n:'Haircut for mom & daughter',p:[649,899,60]},{n:'Hair trim',p:[249,399,20]},{n:'Hair trim for mom & daughter',p:[449,649,40]}]},
+ {c:'Hair care',i:[{n:'L’Oréal hair spa',p:[1199,1699,60]},{n:'Keratin hair spa',p:[1599,2199,75]},{n:'Ayurvedic strengthening hair spa',p:[1399,1899,60]},{n:'L’Oréal hair repair mask',p:[899,1299,40]},{n:'Head massage',p:[349,549,20]}]},
+ {c:'Keratin & botox',i:[{n:'Hair keratin',p:[3499,4999,150],v:['Shoulder-length','Long-length'],vp:[[3499,4999,150],[4999,6999,180]]},{n:'Hair botox',p:[3999,5999,150]}]},
+ {c:'Hair colour',i:[{n:'Hair colour (application only)',p:[699,999,60],v:['Roots colour','Global colour'],vp:[[699,999,60],[1299,1899,90]]},{n:'L’Oréal Majirel root touch-up',p:[999,1499,60],v:['Light brown','Dark brown','Brown (Shade 4)']},{n:'L’Oréal Inoa global colour',p:[2499,3499,120],v:['Darkest brown (Shade 2)','Light brown (Shade 5)','Dark brown (Shade 3)','Brown (Shade 4)']},{n:'L’Oréal Majirel global colour',p:[1999,2799,120],v:['Light brown (Shade 5)','Dark brown (Shade 3)','Brown (Shade 4)']}]},
+ {c:'Hair extensions',i:[{n:'Scalp toppers',p:[3999,4999,30],v:['14 inches','16 inches','18 inches','20 inches','22 inches'],vp:[[3999,4999,30],[4499,5499,30],[4999,5999,30],[5499,6499,30],[5999,6999,30]]}]},
+ {c:'Fashion colour',i:[{n:'L’Oréal balayage / ombre colour',p:[5999,8999,180],v:['Mocha blonde (Shade 7.8)','Blonde with golden','Dark golden mahogany','Magenta red']},{n:'L’Oréal hair highlights',p:[3999,5999,150],v:['Mocha blonde (Shade 7.8)','Blonde with golden','Dark golden mahogany','Magenta red']}]}
+];
+var LSAL={
+ Luxe:[{n:'Waxing & threading',p:[899,1599,60]},{n:'Japanese & Korean rituals',p:[2499,3499,75]},{n:'Signature facial',p:[1999,2799,60]},{n:'Cleanup',p:[1199,1699,40]},{n:'Pedicure & manicure',p:[1499,2199,90]},{n:'Bleach, detan & massages',p:[1799,2599,75]}],
+ Prime:[{n:'Wedding essentials',p:[3999,7999,180]},{n:'Waxing & threading',p:[599,1099,60]},{n:'Japanese & Korean rituals',p:[1799,2599,75]},{n:'Signature facial & cleanup',p:[1299,1899,75]},{n:'Pedicure & manicure',p:[999,1499,90]},{n:'Bleach, detan & massages',p:[1199,1799,75]}]
+};
+
+var WAXN='Waxing & threading';
+function wv(a){return a.map(function(x){return {v:x[0],p:x[1]}})}
+var WAXM=[
+ {n:'Spatula waxing (Full arms & legs, underarm)',mins:90,v:wv([['Cirepil mojito wax',1259],['RICA gold wax',1499],['Honey wax',1099]])},
+ {n:'Roll-on waxing (Full arms & legs, underarm)',mins:75,v:wv([['Jasmine roll-on wax',1449],['RICA gold roll-on wax',1699],['Lycon berry roll-on wax',1949]])},
+ {n:'Full arms & underarms waxing',mins:40,v:wv([['Jasmine roll-on wax',799],['RICA gold wax',819],['RICA gold roll-on wax',959],['Lycon berry roll-on wax',1059],['Cirepil mojito wax',689],['Honey wax',629]])},
+ {n:'Full legs waxing',mins:40,v:wv([['Jasmine roll-on wax',699],['RICA gold wax',769],['RICA gold roll-on wax',849],['Lycon berry roll-on wax',999],['Cirepil mojito wax',699],['Honey wax',559]])},
+ {n:'Half legs waxing',mins:25,v:wv([['RICA gold wax',519],['Cirepil mojito wax',439],['Honey wax',369]])},
+ {n:'Back waxing',mins:30,v:wv([['Jasmine roll-on wax',699],['RICA gold wax',669],['RICA gold roll-on wax',849],['Lycon berry roll-on wax',899],['Cirepil mojito wax',569],['Honey wax',539]])},
+ {n:'Stomach waxing',mins:30,v:wv([['Jasmine roll-on wax',699],['RICA gold wax',619],['RICA gold roll-on wax',839],['Lycon berry roll-on wax',849],['Cirepil mojito wax',529],['Honey wax',489]])},
+ {n:'Bikini waxing',mins:30,v:wv([['Honey wax',1099],['Cirepil intimate peel-off wax',1499]])},
+ {n:'Butt waxing',mins:20,v:wv([['Honey wax',349],['RICA gold wax',469],['Cirepil mojito wax',399]])},
+ {n:'Bikini line waxing',mins:20,v:wv([['Honey wax',499],['Cirepil intimate peel-off wax',899]])},
+ {n:'Underarms waxing',mins:10,v:wv([['Honey wax',119],['Cirepil intimate peel-off wax',279]])},
+ {n:'Full body waxing',mins:120,v:wv([['Jasmine roll-on wax',2189],['RICA gold wax',2519],['RICA gold roll-on wax',2619],['Lycon berry roll-on wax',2899],['Cirepil mojito wax',2129],['Honey wax',1799]])},
+ {n:'Threading',mins:10,m:true,q:'Which areas?',v:wv([['Eyebrows',99],['Forehead',99],['Upper lip',99],['Chin',99],['Sidelocks',99],['Jawline',149],['Neck',199],['Full face',249]])},
+ {n:'Cirepil PR Visage face wax',mins:15,m:true,q:'Which areas?',v:wv([['Upperlip',199],['Chin',249],['Forehead',249],['Sidelocks',249],['Jawline',249],['Neck',299],['Full face',859]])}
+];
+function waxOn(a){return a.who==='Woman'&&a.wsec===WSECS[0]&&a.ltier==='Luxe'&&(a.lsv||[]).indexOf(WAXN)>-1}
+function waxPicks(a){
+  var out=[];if(!waxOn(a))return out;
+  (a.wxs||[]).forEach(function(nm){var it=WAXM.filter(function(x){return x.n===nm})[0];if(!it)return;
+    var sel=a['wv:'+nm];sel=it.m?(sel||[]):(sel?[sel]:[]);
+    sel.forEach(function(vn){var vv=it.v.filter(function(x){return x.v===vn})[0];if(!vv)return;
+      out.push({lbl:it.m?nm+', '+vn.toLowerCase():nm+', '+vn,p:[vv.p,vv.p,it.mins]})})});
+  return out;
+}
+
+function LI(n,lo,hi,m){return {n:n,p:[lo,hi,m]}}
+function LV(n,mult,vs){return {n:n,m:mult,v:vs.map(function(x){return {v:x[0],p:[x[1],x[2],x[3]]}})}}
+var HP=[['Without heel peel',0],['With heel peel',1]];
+var LSUB={
+ 'Japanese & Korean rituals':[LI('Yuzu vitamin glow ritual',2499,3199,75),LI('Rice water mochi skin ritual',2699,3399,75),LI('Korean Glass skin facial',2999,3799,75),LI('KGlow age-rewind facial',3299,4199,90),LI('Korean Sea-algae Hydra-boost facial',2999,3699,75)],
+ 'Signature facial':[LI('Signature brightening facial',1999,2599,60),LI('Remy Laure eternal radiance treatment',3499,4499,75),LI('Casmara brightening facial',2799,3499,60),LI('Multi-peptide anti-ageing facial',2999,3799,60),LI('Casmara anti-ageing facial',2999,3699,60),LI('Hydraboost facial',2299,2899,60),LI('Casmara hydration facial',2799,3499,60),LI('O3 Kumkumadi ayurvedic facial',2499,3199,60),LI('O3+ Radiance luxury facial',2899,3599,60)],
+ 'Cleanup':[LI('Hydra mud glow cleanup',1199,1599,40),LI('Detox mud cleanup',1299,1699,40)],
+ 'Pedicure & manicure':[LV('Signature mani-pedi combo',false,[['Without heel peel',1999,2599,90],['With heel peel',2399,3099,105]]),LV('Ice cream delight pedicure',false,[['Without heel peel',1199,1599,60],['With heel peel',1599,2099,75]]),LV('Rejuvenating crystal spa pedicure',false,[['Without heel peel',1499,1999,70],['With heel peel',1899,2499,85]]),LI('Cut, file & polish (feet)',399,599,20),LI('AVL sea-algae manicure',1099,1499,45),LI('Ice cream delight manicure',899,1299,45),LI('Cut, file & polish (hands)',349,499,20)],
+ 'Bleach, detan & massages':[LV('Head massage',false,[['10 mins',299,449,10],['20 mins',449,649,20]]),LI('Foot massage',449,649,20),LV('Detan',true,[['Back',499,749,20],['Face and neck',399,599,15],['Chest',399,599,15],['Full arms',499,749,20],['Full legs',699,999,25],['Full body',1799,2499,60]]),LV('Bleach',true,[['Back',449,699,20],['Face and neck',349,549,15],['Chest',349,549,15],['Full arms',449,699,20],['Full legs',649,949,25],['Full body',1599,2299,60]])]
+};
+
+function E(n,pr,m){return {n:n,p:[pr,pr,m]}}
+function EV(n,mult,vs,kc){return {n:n,m:mult,kc:kc,v:vs.map(function(x){return {v:x[0],p:[x[1],x[1],x[2]]}})}}
+var PSUB={
+ 'Wedding essentials':[E('Matcha detox ritual',1399,60),E('Korean Glow facial',1399,80),EV('Candle spa pedicure',false,[['Without heel peel',1319,60],['With heel peel',1419,75]]),E('Wedding glow-up package',4474,295)],
+ 'Waxing & threading':[
+  EV('Spatula waxing (Full arms, legs & underarms)',false,[['Aqua',799,90],['RICA',1019,90],['Honey',699,90]],1),
+  EV('Roll-on waxing (Full arms, legs & underarms)',false,[['Chocolate roll-on',899,75],['RICA roll-on',1249,75]],1),
+  E('Brazilian stripless bikini waxing',1299,45),
+  EV('Full arms & underarms waxing',false,[['Aqua',549,40],['RICA',699,40],['Chocolate roll-on',669,40],['RICA roll-on',769,40],['Honey',349,40]],1),
+  E('Butt waxing',399,20),
+  EV('Half legs waxing',false,[['Aqua',299,25],['RICA',389,25],['Honey',219,25]],1),
+  EV('Full legs waxing',false,[['Aqua',499,40],['RICA',649,40],['Chocolate roll-on',589,40],['RICA roll-on',679,40],['Honey',399,40]],1),
+  EV('Back waxing',false,[['Aqua',499,30],['RICA',519,30],['Chocolate roll-on',619,30],['RICA roll-on',769,30],['Honey',469,30]],1),
+  EV('Stomach waxing',false,[['Aqua',369,30],['RICA',469,30],['Chocolate roll-on',569,30],['RICA roll-on',619,30],['Honey',319,30]],1),
+  EV('Bikini waxing',false,[['Peel-off',1299,30],['Honey',949,30]],1),
+  EV('Bikini line waxing',false,[['Peel-off',349,20],['Honey',299,20]],1),
+  EV('Underarms waxing',false,[['Peel-off',169,10],['Honey',99,10]],1),
+  EV('Full body waxing',false,[['Aqua',1519,120],['RICA',1919,120],['Chocolate roll-on',1619,120],['RICA roll-on',2019,120],['Honey',1419,120]],1),
+  EV('Threading',true,[['Eyebrow',59,10],['Upper lip',59,5],['Chin',49,5],['Sidelocks',49,5],['Forehead',59,5],['Jawline',99,10],['Neck',149,10],['Full face',149,20]]),
+  EV('Peel-off face waxing',true,[['Upper lip',89,10],['Chin',99,10],['Forehead',99,10],['Sidelocks',99,10],['Jawline',99,10],['Neck',199,10],['Full face',399,25]])
+ ],
+ 'Japanese & Korean rituals':[E('Cherry blossom glow ritual',1499,60),E('Matcha detox ritual',1399,60),E('Korean Glass hydration facial',1749,80),E('Korean Plant-peptide brightening facial',1849,90),E('Korean Glow facial',1399,80)],
+ 'Signature facial & cleanup':[E('Aroma Magic instant glow facial',999,65),E('O3+ shine & glow facial',1749,80),E('Sara Lightening glow facial',1129,80),E('O3+ Power brightening facial',2059,85),E('Kumkumadi ubtan hydration facial',1299,80),E('Firming Wine glow facial',1249,75),E('Power glow cleanup',699,50),E('Anti tan brightening cleanup O3 / Kanpeki',879,45),E('Sara fruit cleanup',729,45)],
+ 'Pedicure & manicure':[EV('Essential mani-pedi combo',false,[['Without heel peel',1359,90],['With heel peel',1459,105]]),E('Candle spa manicure',1069,60),E('British rose manicure',709,45),E('Cut, file & polish (hands)',199,15),EV('Candle spa pedicure',false,[['Without heel peel',1319,60],['With heel peel',1419,75]]),EV('Crystal rose pedicure',false,[['Without heel peel',759,60],['With heel peel',869,75]]),E('Cut, file & polish (feet)',249,15)],
+ 'Bleach, detan & massages':[
+  EV('Hair colour/mehendi (only application)',false,[['Hair colour - Root touch up',249,45],['Henna mehendi application',449,60]],1),
+  EV('Bleach',true,[['Full legs',549,25],['Full body',1499,60],['Full arms',399,20],['Chest',399,15],['Face & neck',229,15],['Back',399,20]]),
+  EV('Detan',true,[['Face & neck',349,15],['Full arms',349,20],['Chest',399,15],['Full legs',548,25],['Back',399,20],['Full body',1548,60]]),
+  EV('Head massage',false,[['10 mins',249,10],['20 mins',349,20]]),
+  E('Head & shoulders massage (25 mins)',549,25),
+  EV('Foot massage',false,[['10 mins',249,10],['20 mins',499,20]])
+ ]
+};
+var LSUBT={Luxe:LSUB,Prime:PSUB};
+function subTbl(a){return LSUBT[a.ltier]||{}}
+function subOn(a,svc){return a.who==='Woman'&&a.wsec===WSECS[0]&&(a.lsv||[]).indexOf(svc)>-1&&!!subTbl(a)[svc]&&!(a.ltier==='Luxe'&&svc===WAXN)}
+function subPicks(a){
+  var out=[],T=subTbl(a);Object.keys(T).forEach(function(svc){if(!subOn(a,svc))return;
+    (a['lss:'+svc]||[]).forEach(function(nm){var it=T[svc].filter(function(x){return x.n===nm})[0];if(!it)return;
+      if(!it.v){out.push({svc:svc,lbl:nm,p:it.p});return}
+      var sel=a['lv:'+svc+':'+nm];sel=it.m?(sel||[]):(sel?[sel]:[]);
+      sel.forEach(function(vn){var vv=it.v.filter(function(x){return x.v===vn})[0];if(vv)out.push({svc:svc,lbl:nm+' ('+((it.m||!it.kc)?vn.toLowerCase():vn)+')',p:vv.p})})})});
+  return out;
+}
+function rg(l,h){return l===h?inr(l):inr(l)+' to '+inr(h)}
+
+var MSECS=['Salon for men','Spa for men'];
+function MI(n,lo,hi,m,v,vp){var o={n:n,p:[lo,hi,m]};if(v){o.v=v;if(vp)o.vp=vp}return o}
+var MN2=['60 mins','90 mins'];var M2=['15 mins','25 mins'],M3=['10 mins','20 mins'];
+var MSAL={
+ Royale:[
+  {c:'Hair care',i:[MI('Haircut for men',499,699,40),MI('Haircut for boys',349,499,30)]},
+  {c:'Shave/beard grooming',i:[MI('Clean shave',349,499,25),MI('Beard trimming & styling',399,599,30),MI('Beard colour (only application)',499,749,30)]},
+  {c:'Face care',i:[MI('Beardo golden glow facial',1499,1999,60),MI('O3+ skin brightening facial',1799,2399,60),MI('Repechage skin brightening facial',2199,2899,60),MI('O3+ face & neck detan',799,1099,30),MI('O3+ cleanup',999,1399,40)]},
+  {c:'Pedicure',i:[MI('Aroma bomb pedicure',1199,1599,60),MI('Express pedicure',699,999,40),MI('Nail cut & file (feet)',249,399,20),MI('Nail cut & file (hands)',249,399,20)]},
+  {c:'Hair color',i:[MI('Hair colour (only application)',599,899,45),MI('L’Oréal Inoa hair colour',1499,2199,75,['Dark brown (shade 3)','Darkest brown (shade 2)','Light brown (shade 5)','Medium brown (shade 4)'])]},
+  {c:'Massage',i:[MI('Head massage',349,549,15,M2,[[349,549,15],[499,749,25]]),MI('Head, neck & shoulder massage',599,849,30)]}
+ ],
+ Prime:[
+  {c:'Haircut & beard styling',i:[MI('Haircut for men',349,549,35),MI('Haircut for boys',249,399,30),MI('Clean shave',249,399,20),MI('Beard trimming & styling',299,449,25),MI('Beard color (with product)',399,599,30)]},
+  {c:'Facial & cleanup',i:[MI('Skin brightening facial',999,1399,60),MI('Skin hydrating facial',999,1399,60),MI('Oil-free vacation cleanup',599,849,35),MI('Office-ready cleanup',599,849,35),MI('Charcoal de-toxifying cleanup',699,999,40),MI('Nose blackhead removal',249,399,15)]},
+  {c:'Detan',i:[MI('Face & neck detan',449,649,20),MI('Hands detan',399,599,20)]},
+  {c:'Manicure & pedicure',i:[MI('Chocolate & vanilla sole rejuvenating pedicure',899,1299,60),MI('Brightening lemon deep cleanse pedicure',799,1099,55),MI('Brightening lemon express pedicure',549,799,40),MI('Express manicure',449,649,30),MI('Nail cut & file (hands)',199,349,15),MI('Nail cut & file (feet)',199,349,15),MI('Foot & calf massage',449,649,20)]},
+  {c:'Massage',i:[MI('Head massage',249,399,10,M3,[[249,399,10],[349,549,20]]),MI('Hair Strengthening Head Massage',299,449,10,M3,[[299,449,10],[399,599,20]]),MI('Head, neck & shoulder massage',499,749,25),MI('Hydrating face massage (10 mins)',299,449,10),MI('Neck & shoulder massage',399,599,20)]},
+  {c:'Hair color',i:[MI('Hair color (only application)',499,749,45),MI('Garnier hair color',799,1199,60,['Brown black (shade 3)','Deep black (shade 1)','Natural brown (shade 4)']),MI('L’Oréal Matrix hair color',999,1499,60,['Dark brown (shade 3)','Darkest black/black','Medium brown (shade 4)'])]}
+ ]
+};
+
+var MSPA={
+ Royale:[
+  {c:'Pain relief',i:[MI('Deep tissue healing therapy',2199,2799,60),MI('Deep tissue with head, neck, shoulder & foot reflexology',2899,3599,90)]},
+  {c:'Stress relief',i:[MI('Sublime Swedish massage',1999,2599,60),MI('Abhyanga therapy',2999,3699,75)]},
+  {c:'Sports therapy',i:[MI('Sports & post work-out therapy',2399,2999,60)]},
+  {c:'Signature therapy',i:[MI('Wellness retreat therapy',3299,3999,90),MI('Balinese therapy',2899,3599,75),MI('Hot stone therapy',3199,3899,75),MI('Thai massage',2799,3499,75),MI('Sleep therapy',2599,3199,60)]},
+  {c:'Add-ons',i:[MI('Foot reflexology',599,799,20),MI('Head, neck & shoulder massage',499,699,20),MI('Head massage',349,549,20),MI('Stretch therapy',599,899,20),MI('Massage top-up (15 mins)',349,499,15),MI('Hot bed',299,449,10)]}
+ ],
+ Prime:[
+  {c:'Pain relief',i:[MI('Quick comfort therapy',799,1099,30),MI('Deep tissue pain relief massage',1499,1999,60,MN2,[[1499,1999,60],[2099,2699,90]]),MI('Deep tissue with head/neck/shoulder',1899,2499,75),MI('Back relief massage',999,1399,40),MI('Leg relief massage',999,1399,40)]},
+  {c:'Stress relief',i:[MI('Swedish stress relief massage',1299,1799,60),MI('Holistic de-stress massage',1599,2099,60),MI('Top-to-toe stress relief massage',2099,2799,90)]},
+  {c:'Post workout',i:[MI('Sports recovery massage',1599,2099,60,MN2,[[1599,2099,60],[2199,2799,90]]),MI('Deep tissue pain relief massage',1499,1999,60,MN2,[[1499,1999,60],[2099,2699,90]])]},
+  {c:'Add ons',i:[MI('Foot reflexology',449,649,20),MI('Head, neck & shoulder massage',449,649,20),MI('Head massage',299,449,20),MI('Stretch therapy',499,799,20),MI('Massage top-up (15 mins)',299,449,15),MI('Hot bed',249,399,10)]}
+ ]
+};
+function mSpaPicks(a){var t=a.mst;return MSPA[t]?menuPicks(MSPA[t],a.msc,function(c){return a['ms:'+t+':'+c]},function(n,c){return a['mx:'+t+':'+c+':'+n]}):[]}
+function mPicks(a){var t=a.mtier;return MSAL[t]?menuPicks(MSAL[t],a.mcat,function(c){return a['mi:'+t+':'+c]},function(n){return a['mv:'+t+':'+n]}):[]}
+function whoLbl(o){return o==='Man'?'Men':o==='Woman'?'Women':o}
+var MN2=['60 mins','90 mins'];
+var SPAM={
+ Luxe:[
+  {c:'Stress relief',i:[{n:'Sublime Swedish massage',p:[1999,2599,60],v:MN2,vp:[[1999,2599,60],[2799,3499,90]]},{n:'Sublime Swedish with head massage',p:[2299,2999,75]}]},
+  {c:'Pain relief',i:[{n:'Deep tissue healing therapy',p:[2199,2799,60],v:MN2,vp:[[2199,2799,60],[2999,3699,90]]},{n:'Deep tissue with foot reflexology',p:[2699,3399,90]}]},
+  {c:'Signature therapy',i:[{n:'Holistic aromatherapy',p:[2299,2899,60],v:MN2,vp:[[2299,2899,60],[3099,3799,90]]},{n:'Nirvana therapy',p:[3299,3999,90]},{n:'Balinese therapy',p:[2899,3599,75]},{n:'Abhyanga therapy',p:[2999,3699,75]},{n:'Herbal potli therapy',p:[3199,3899,75]}]},
+  {c:'Natural skincare',i:[{n:'Exfoliating scrub & massage',p:[2799,3499,75]}]},
+  {c:'Add-ons',i:[{n:'Foot reflexology',p:[599,799,20]},{n:'Head & shoulder massage',p:[499,699,20]},{n:'Face massage',p:[449,649,15]},{n:'Head massage',p:[349,549,20]},{n:'Stretch therapy',p:[599,899,20]},{n:'Massage top-up (15 mins)',p:[349,499,15]},{n:'Hot bed',p:[299,449,10]}]}
+ ],
+ Prime:[
+  {c:'Stress relief',i:[{n:'Stress relief Swedish massage',p:[1299,1799,60],v:MN2,vp:[[1299,1799,60],[1799,2399,90]]},{n:'Quick comfort therapy',p:[799,1099,30]},{n:'Swedish with foot massage',p:[1699,2199,75]},{n:'Swedish with head & shoulder massage',p:[1699,2199,75]},{n:'Top-to-toe stress relief massage',p:[2099,2799,90]}]},
+  {c:'Pain relief',i:[{n:'Deep tissue massage',p:[1499,1999,60],v:MN2,vp:[[1499,1999,60],[2099,2699,90]]},{n:'Deep tissue with foot massage',p:[1899,2499,75]},{n:'Back relief massage',p:[999,1399,40]},{n:'Leg relief massage',p:[999,1399,40]}]},
+  {c:'Skin care scrubs',i:[{n:'Full body massage & scrub',p:[1999,2599,75]}]},
+  {c:'Post natal',i:[{n:'Post natal massage',p:[1799,2399,60]}]},
+  {c:'Elder care',i:[{n:'Elderly care massage',p:[1499,1999,60]}]},
+  {c:'Add-ons',i:[{n:'Foot massage',p:[449,649,20]},{n:'Face massage',p:[399,549,15]},{n:'Head & shoulder massage',p:[449,649,20]},{n:'Head massage',p:[299,449,20]},{n:'Scrub',p:[599,899,20]},{n:'Stretch therapy',p:[499,799,20]},{n:'Massage top-up (15 mins)',p:[299,449,15]},{n:'Hot bed',p:[249,399,10]}]}
+ ]
+};
+function menuPicks(menu,cats,items,vari){
+  var out=[];(cats||[]).forEach(function(cn){var c=menu.filter(function(x){return x.c===cn})[0];if(!c)return;
+    (items(cn)||[]).forEach(function(nm){var it=c.i.filter(function(x){return x.n===nm})[0];if(!it)return;
+      var v=it.v?vari(nm,cn):null,pr=it.p;if(v&&it.vp)pr=it.vp[it.v.indexOf(v)]||it.p;
+      out.push({lbl:nm+(v?' ('+v+')':''),p:pr})})});
+  return out;
+}
+function hairPicks(a){return menuPicks(HAIR,a.hcat,function(c){return a['hi:'+c]},function(n){return a['hv:'+n]})}
+function spaPicks(a){var t=a.stier;return SPAM[t]?menuPicks(SPAM[t],a.scat,function(c){return a['si:'+t+':'+c]},function(n){return a['sv:'+t+':'+n]}):[]}
+var BRANDS=['Daikin','LG','Voltas','Samsung','Hitachi','Blue Star','Other'];
+var EXAMPLES=['Two ACs making a noise','Deep clean my 3 BHK flat','Haircut and facial at home','Service for my split AC'];
+var BOOKINGS=[
+  {t:'Salon at home',d:'Completed • 12 Oct',icon:'scissors',sample:'Haircut and facial for a woman'},
+  {t:'AC service',d:'Completed • 02 Sep',icon:'ac',sample:'Service for my split AC'},
+  {t:'Home deep cleaning',d:'Completed • 18 Jun',icon:'broom',sample:'Deep clean my 2 BHK flat'}
+];
+
+/* ---------- State and navigation ---------- */
+var S={cart:[],adding:false,slot:null,watch:null,dsel:0,addr:0,stack:['home'],text:'',cat:null,ans:{},card:null,pro:'same',proPick:0,proCustom:'',photo:null,rmFor:null};
+var phone=$('#phone');
+var DEEP=['search','input','questions','think','card','share','friend','add','slot','review','done'];
+function show(name){
+  $$('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+name)});
+  phone.classList.toggle('nobar',DEEP.indexOf(name)>-1);
+  var tid=name==='home'?'uc':name==='bookings'?'bookings':null;
+  if(tid)$$('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tid)});
+  var on=$('.screen.on');if(on)on.scrollTop=0;
+}
+function go(name){S.stack.push(name);show(name)}
+function back(){if(S.stack.length>1)S.stack.pop();show(S.stack[S.stack.length-1])}
+$$('[data-back]').forEach(function(b){b.addEventListener('click',back)});
+
+var TABS=[['uc','UC','home'],['beauty','Beauty','beauty'],['native','Native','native'],['cleaning','Cleaning','cleaning'],['repairs','Repairs','repairs'],['bookings','Bookings','bookings']];
+var tabbar=$('#tabbar');
+TABS.forEach(function(t,i){
+  if(i===3){var mb=el('button','tab mid');mb.type='button';mb.setAttribute('aria-label','Job Card: describe your job');
+    var orb=el('span','orb');orb.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg>';
+    mb.appendChild(orb);mb.appendChild(el('span','lb','Job Card'));
+    mb.addEventListener('click',function(){$$('.tab').forEach(function(x){x.classList.remove('on')});$$('.tab')[0].classList.add('on');S.stack=['home'];startInput('')});
+    tabbar.appendChild(mb)}
+  var b=el('button','tab'+(i===0?' on':''));b.type='button';b.dataset.tab=t[0];
+  b.appendChild(svg(t[2]));b.appendChild(el('span',null,t[1]));
+  b.addEventListener('click',function(){selectTab(t[0],t[1])});
+  tabbar.appendChild(b);
+});
+function selectTab(id,label){
+  $$('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===id)});
+  if(id==='uc'){S.stack=['home'];show('home')}
+  else if(id==='bookings'){S.stack=['bookings'];show('bookings')}
+  else{S.stack=['other'];$('#other-title').textContent=label;show('other')}
+}
+$('#other-home').addEventListener('click',function(){selectTab('uc','UC')});
+
+/* ---------- Home ---------- */
+var HOME_CATS=[["Women's Salon & Spa",'woman'],["Men's Salon & Massage",'man'],['Cleaning','vac'],['AC & Appliance Repair','ac'],['Electrician, Plumber & Carpenter','tools'],['Home Painting','roller'],['Native smart products','lock'],['All services','dots']];
+var grid=$('#catgrid');
+HOME_CATS.forEach(function(c){
+  var b=el('button','cat');b.type='button';
+  var i=el('span','ico');i.appendChild(art(c[1]));b.appendChild(i);b.appendChild(el('span',null,c[0]));
+  b.addEventListener('click',function(){toast('Only the Job Card is built in this prototype.')});
+  grid.appendChild(b);
+});
+var jobrow=$('#jobrow');
+Object.keys(CATS).forEach(function(k,idx){
+  var c=CATS[k];var b=el('button','job');b.type='button';
+  var a=el('div','art');a.appendChild(art(c.icon));b.appendChild(a);
+  b.appendChild(el('b',null,c.label));b.appendChild(el('span',null,['Describe your issue','Tell us your home size','Pick what you need'][idx]));
+  var starts=['Service for my split AC','Deep clean my 3 BHK flat','Haircut and facial at home'];
+  b.addEventListener('click',function(){startInput(starts[idx])});
+  jobrow.appendChild(b);
+});
+$('#wallet').addEventListener('click',function(){toast('Wallet is not part of this prototype.')});
+$('#open-search').addEventListener('click',function(){go('search')});
+$('#open-input').addEventListener('click',function(){startInput('')});
+
+/* ---------- Search ---------- */
+['AC service','Deep cleaning','Salon at home','Haircut'].forEach(function(t){
+  var c=el('button','chip',t);c.type='button';c.addEventListener('click',function(){startInput(t)});$('#trend').appendChild(c);
+});
+var prompts=['Get a Job Card for my job','My AC is making a noise','Deep clean my 3 BHK flat','Haircut and facial at home'];
+prompts.forEach(function(t,i){
+  var b=el('button','pchip'+(i===0?' first':''),t);b.type='button';
+  b.addEventListener('click',function(){startInput(i===0?'':t)});$('#prompts').appendChild(b);
+});
+$('#else-btn').addEventListener('click',function(){startInput($('#search-in').value||'')});
+$('#search-in').addEventListener('keydown',function(e){if(e.key==='Enter'&&this.value.trim())startInput(this.value.trim())});
+
+/* ---------- Describe the job ---------- */
+var jt=$('#job-text'),goQ=$('#go-q');
+function startInput(text,adding){
+  if(!adding)S.cart=[];
+  S.photo=null;S.ans={};S.cat=null;
+  jt.value=text||'';goQ.disabled=jt.value.trim().length<3;
+  if(S.stack[S.stack.length-1]!=='input')S.stack.push('input');
+  show('input');
+}
+jt.addEventListener('input',function(){goQ.disabled=jt.value.trim().length<3});
+EXAMPLES.forEach(function(t){var c=el('button','chip',t);c.type='button';c.addEventListener('click',function(){jt.value=t;goQ.disabled=false});$('#examples').appendChild(c)});
+
+var sampleFn=null,aiChecked=false;
+function setAiStatus(){
+  var s=$('#ai-status');
+  s.textContent=(sampleFn?'AI will read your message and fill in what you already said. Your message is sent to an AI service (Groq) to be read, so please do not type personal details. ':'')+'Voice is turned into text by your browser and is not stored here.';
+}
+$('#ai-status').textContent='';
+try{
+  if(typeof claude!=='undefined'&&claude&&claude.use){
+    claude.use('sample').then(function(s){sampleFn=s||null;aiChecked=true;setAiStatus()}).catch(function(){aiChecked=true;setAiStatus()});
+  }else{aiChecked=true;setAiStatus()}
+}catch(e){aiChecked=true;setAiStatus()}
+
+/* ---------- Voice input ---------- */
+var SRC=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,listening=false,micBtn=$('#mic');
+function micUI(){micBtn.classList.toggle('live',listening);micBtn.setAttribute('aria-pressed',listening?'true':'false');micBtn.setAttribute('aria-label',listening?'Stop listening':'Speak your need')}
+var dict=null,dBase='';
+try{if(typeof claude!=='undefined'&&claude&&claude.use){claude.use('dictation').then(function(d){
+  if(!d)return;dict=d;
+  d.onPartial(function(x){jt.value=(dBase+x.text).slice(0,300);goQ.disabled=jt.value.trim().length<3;hideOos()});
+  d.onFinal(function(x){dBase=(dBase+x.text+' ').replace(/\s+/g,' ');jt.value=dBase.trim().slice(0,300);goQ.disabled=jt.value.trim().length<3;hideOos()});
+  d.onState(function(x){listening=(x.state==='listening');micUI()});
+}).catch(function(){})}}catch(e){}
+micBtn.addEventListener('click',function(){
+  if(dict){
+    if(listening){dict.stop();return}
+    dBase=jt.value.trim()?jt.value.trim()+' ':'';
+    dict.start().then(function(){toast('Listening. Speak your need now.')}).catch(function(err){
+      listening=false;micUI();
+      var m=String(err&&(err.reason||err.message||err));
+      toast(/not_granted/.test(m)?'Microphone permission was declined. Please type instead.':'Voice input did not start. Please type instead.');
+    });
+    return;
+  }
+  if(listening&&rec){rec.stop();return}
+  if(!SRC){toast('Voice is not available in this view. Use the mic key on your keyboard to dictate, or type.');return}
+  try{
+    rec=new SRC();rec.lang='en-IN';rec.interimResults=true;rec.continuous=false;
+    var base=jt.value.trim()?jt.value.trim()+' ':'';
+    rec.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;jt.value=(base+t).slice(0,300);goQ.disabled=jt.value.trim().length<3;hideOos()};
+    rec.onerror=function(e){listening=false;micUI();toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Voice is not available in this view. Use the mic key on your keyboard to dictate, or type.':e.error==='no-speech'?'I did not hear anything. Please try again.':'Voice input did not work. Please type instead.')};
+    rec.onend=function(){listening=false;micUI()};
+    rec.start();listening=true;micUI();toast('Listening. Speak your need now.');
+  }catch(err){listening=false;micUI();toast('Voice input did not start. Please type instead.')}
+});
+
+/* ---------- Needs outside the prototype or outside UC ---------- */
+var IN_UC=/(paint|plumb|electric|carpent|washing machine|fridge|refrigerator|geyser|water purifier|\btap\b|pipe|wiring|switch board|ceiling fan|furniture|drill|microwave|chimney|\btv\b|lock|door)/;
+function hideOos(){$('#oos').style.display='none'}
+function showOos(t){
+  var box=$('#oos');clear(box);box.style.display='block';
+  var inUC=IN_UC.test(t.toLowerCase());var q=t.length>60?t.slice(0,57)+'...':t;
+  box.appendChild(el('b',null,inUC?'That is in UC, but not in this prototype':'That is not something UC offers'));
+  box.appendChild(el('p',null,inUC?'This prototype builds Job Cards for three services only: AC service, home cleaning and salon at home. In the real app, "'+q+'" would be added as another category.':'I could not match "'+q+'" to a UC service, so I will not guess a scope or a price. Nothing is booked.'));
+  box.appendChild(el('p',null,'You can try one of these instead:'));
+  var ch=el('div','chips');
+  ['Two ACs making a noise','Deep clean my 3 BHK flat','Haircut and facial at home'].forEach(function(x){var c=el('button','chip',x);c.type='button';c.addEventListener('click',function(){jt.value=x;goQ.disabled=false;hideOos()});ch.appendChild(c)});
+  box.appendChild(ch);
+  var rq=el('button','btn ghost small',inUC?'Tell UC I want this':'Tell UC I need this');rq.type='button';
+  var out=el('div','out');out.setAttribute('aria-live','polite');
+  rq.addEventListener('click',function(){rq.disabled=true;out.textContent='Noted (simulated). Nothing is sent or stored from this prototype.'});
+  box.appendChild(rq);box.appendChild(out);
+  box.scrollIntoView({block:'nearest'});
+}
+jt.addEventListener('input',hideOos);
+
+/* ---------- Reading the message ---------- */
+var SVC=['Haircut','Beard trim','Hair colour','Hair spa','Facial','Waxing','Threading','Manicure','Pedicure','Massage'];
+var SVL={Woman:['Facial','Waxing','Threading','Manicure','Pedicure','Full body massage','Back and shoulder massage','Foot massage','Head massage'],Man:[]};
+function parseLocal(t){
+  var s=t.toLowerCase(),r={cat:null,f:{}},m;
+  if(/\b(ac|a\/c|acs|air ?con\w*|split|compressor)\b/.test(s))r.cat='ac';
+  else if(/(salon|\bhair|facial|wax|massage|manicure|pedicure|spa\b|beauty|grooming|shave|beard|keratin|detan|bleach|threading|cleanup|clean up|bridal|wedding|reflexology|therapy|stretch|blow.?dry|hair ?cut|\bmani|\bpedi\b|swedish|\bthai\b|abhyanga|balinese|deep tissue|hot stone|scrub|post.?natal|elder)/.test(s))r.cat='salon';
+  else if(/(deep clean|full home|house clean|home clean|bhk|sofa|bathroom|kitchen|cleaning|toilet|washroom|fridge|refrigerator|washing machine|microwave|chimney|appliance|carpet|mattress|dining table|ottoman|recliner|lounge chair|study table|\botg\b|air fryer)/.test(s))r.cat='clean';
+  if(!r.cat&&/\b(men|man|male|woman|women|wife|husband|girl|boy|him|her|she|he|brother|sister|mother|father|dad|mom)\b/.test(s)){
+    var allN=groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime),groupNames(MSPA.Royale),groupNames(MSPA.Prime),groupNames(SPAM.Luxe),groupNames(SPAM.Prime),groupNames(HAIR),tblNames(LSUB),tblNames(PSUB));
+    if(allN.some(function(n){return textHas(t,n)}))r.cat='salon';
+  }
+  var W={one:1,two:2,three:3,four:4};
+  if(r.cat==='ac'){
+    m=s.match(/(\d+|one|two|three|four)\s*(?:(?:daikin|lg|voltas|samsung|hitachi|blue ?star|split|window|inverter|cassette)\s*)*(?:acs?\b|air ?con\w*|units?)/);
+    if(m){var n=W[m[1]]||parseInt(m[1],10);if(n>=1&&n<=4)r.f.units=String(n)}
+    else r.f.units='1';
+    var bm=s.match(/\b(daikin|lg|voltas|samsung|hitachi|blue ?star)\b/);if(bm)r.f.brand={'daikin':'Daikin','lg':'LG','voltas':'Voltas','samsung':'Samsung','hitachi':'Hitachi','bluestar':'Blue Star','blue star':'Blue Star'}[bm[1]];
+    if(/window/.test(s))r.f.type='Window';else if(/split/.test(s))r.f.type='Split';
+    var fl=null;
+    if(/(not cooling|no cooling|less cooling|low cooling|doesn.?t cool|warm air|hot air|cooling issue|cooling problem)/.test(s))fl='Less or no cooling';
+    else if(/(leak|drip|water)/.test(s))fl='Water leakage';
+    else if(/(noise|noisy|sound|smell|odou?r|stink)/.test(s))fl='Unwanted noise or smell';
+    else if(/(power|not turning on|won.?t start|not starting|tripping|remote)/.test(s))fl='Power issue';
+    if(/foam/.test(s))r.f.issue='Foam jet service';
+    else if(/(uninstall|un-install|remove|removal|dismantle|shifting|shift my)/.test(s))r.f.issue='Uninstallation';
+    else if(/install/.test(s))r.f.issue='Installation';
+    else if(/\bgas\b/.test(s))r.f.issue='Gas refill and check-up';
+    else if(fl||/(repair|fix|broken|not working)/.test(s)){r.f.issue='AC repair';if(fl)r.f.fault=fl}
+    else if(/(service|servicing|clean|maintenance|routine)/.test(s))r.f.issue='Routine service';
+  }
+  if(r.cat==='clean'){
+    if(/(full home|whole home|entire home|house clean|home clean|bhk)/.test(s))r.f.job='Full home';
+    else if(/(sofa|carpet|\brug\b|mattress|dining table|ottoman|recliner|lounge chair|study table)/.test(s))r.f.job='Sofa & carpet';
+    else if(/(kitchen|chimney)/.test(s))r.f.job='Kitchen';
+    else if(/(fridge|refrigerator|washing machine|microwave|\botg\b|air fryer|appliance)/.test(s))r.f.job='Appliances';
+    else if(/(bathroom|toilet|washroom)/.test(s))r.f.job='Bathroom';
+    else if(/deep clean/.test(s))r.f.job='Full home';
+    if(r.f.job==='Sofa & carpet'){var sc=[];
+      if(/sofa/.test(s))sc.push('Sofa');if(/(carpet|\brug\b)/.test(s))sc.push('Carpet');if(/dining table/.test(s))sc.push('Dining table');if(/mattress/.test(s))sc.push('Mattress');
+      var oth=[];if(/ottoman/.test(s))oth.push('Ottoman');var rc=s.match(/(\d)\s*-?\s*seater[^,.]{0,12}(recliner|lounge)|(recliner|lounge)[^\d]{0,12}(\d)\s*-?\s*seater/);if(rc){var rn=parseInt(rc[1]||rc[4],10);if(rn>=1&&rn<=3)oth.push(OTHERS[rn])}if(/study table/.test(s))oth.push('Study table and chair');if(oth.length||/(recliner|lounge chair)/.test(s))sc.push('Other furniture');
+      r.f.sc=sc;if(oth.length)r.f.other=oth;
+      m=s.match(/(\d+)\s*-?\s*seater\s*sofa|sofa[^\d]{0,12}(\d+)\s*-?\s*seater/);if(m){var sn=parseInt(m[1]||m[2],10);if(sn>=1&&sn<=12)r.f.sofa=sn+' seater'}
+      m=s.match(/dining\s*table[^\d]{0,15}(\d+)\s*-?\s*seater|(\d+)\s*-?\s*seater\s*dining/);if(m){var dn=parseInt(m[1]||m[2],10);if(dn>=2&&dn<=10)r.f.dtable=dn+' seater'}
+      if(/(carpet|\brug\b)/.test(s)){var cz=null;m=s.match(/(\d+)\s*(sq|square)/);
+        if(/extra[\s-]*small|\bxs\b/.test(s))cz=0;else if(/extra[\s-]*large|\bxl\b/.test(s))cz=4;else if(/\bsmall\b/.test(s))cz=1;else if(/\bmedium\b/.test(s))cz=2;else if(/\blarge\b|\bbig\b/.test(s))cz=3;
+        if(m){var sf=parseInt(m[1],10);cz=sf<=25?0:sf<=50?1:sf<=100?2:sf<=150?3:sf<=200?4:cz}
+        if(cz!==null)r.f.carpet=CARPETS[cz]}
+      if(/single/.test(s)&&/mattress/.test(s))r.f.mattress=['Single bed'];else if(/double/.test(s)&&/mattress/.test(s))r.f.mattress=['Double bed'];}
+    if(r.f.job==='Kitchen'){
+      if(/chimney/.test(s)&&/(stove|hob)/.test(s))r.f.kjob='Chimney and stove cleaning';
+      else if(/chimney/.test(s)&&!/kitchen/.test(s))r.f.kjob='Chimney cleaning';
+      else if(/(fridge|refrigerator)/.test(s)&&!/kitchen/.test(s))r.f.kjob='Fridge cleaning';
+      else if(/kitchen/.test(s))r.f.kjob='Kitchen cleaning';
+    }
+    if(r.f.job==='Bathroom'){if(/move.?in/.test(s))r.f.btype='Move-in bathroom cleaning';else if(/(intense|deep)/.test(s))r.f.btype='Intense bathroom cleaning'}
+    if(r.f.job==='Full home'){if(/bungalow/.test(s))r.f.htype='Bungalow';else if(/duplex/.test(s))r.f.htype='Duplex';else if(/(flat|apartment)/.test(s))r.f.htype='Flat'}
+    var ap=[];
+    if(r.f.job==='Appliances'){if(/(fridge|refrigerator)/.test(s))ap.push('Refrigerator');if(/washing machine/.test(s))ap.push('Washing machine');if(/microwave/.test(s))ap.push('Microwave');if(/\botg\b/.test(s))ap.push('OTG');if(/air fryer/.test(s))ap.push('Air fryer');if(ap.length)r.f.apps=ap}
+    else if(r.f.job==='Kitchen'&&r.f.kjob==='Kitchen cleaning'){if(/(fridge|refrigerator)/.test(s))ap.push('Refrigerator');if(/microwave/.test(s))ap.push('Microwave');if(/\boven\b/.test(s))ap.push('Oven');if(/\bhob\b/.test(s))ap.push('Hob');if(ap.length)r.f.kapps=ap}
+    if(/(small kitchen)/.test(s))r.f.ksize='Small';else if(/(large kitchen|big kitchen)/.test(s))r.f.ksize='Large';else if(/medium kitchen/.test(s))r.f.ksize='Medium';
+    m=s.match(/(\d|one|two|three|four)\s*(?:bathrooms?|toilets?|washrooms?)/);if(m){var nb=W[m[1]]||parseInt(m[1],10);if(nb>=1&&nb<=4)r.f.nb=String(nb)}
+    m=s.match(/([1-4])\s*-?\s*bhk/);if(m)r.f.bhk=m[1]+' BHK';
+    m=s.match(/(\d[\d,]{2,5})\s*(?:sq\.?\s*ft|sqft|square\s*feet|sq\s*feet)/);if(m){var ar=parseInt(m[1].replace(/,/g,''),10);if(ar>=200&&ar<=10000)r.f.area=String(ar)}
+    if(/(unfurnished|empty)/.test(s))r.f.furn='Unfurnished';
+    else if(/semi/.test(s))r.f.furn='Semi-furnished';
+    else if(/(fully|furnished)/.test(s))r.f.furn='Fully furnished';
+    if(/(heavy|very dirty|greasy|stains|renovation)/.test(s))r.f.cond='Heavy';
+    else if(/(light|slightly)/.test(s))r.f.cond='Light';
+    else if(/normal/.test(s))r.f.cond='Normal';
+  }
+  if(r.cat==='salon'){
+    if(/(woman|women|womn|she\b|her\b|girl|female|ladies|lady|wife|mother|mom|sister|daughter)/.test(s))r.f.who='Woman';
+    else if(/(\bman\b|\bmen\b|\bhe\b|\bhim\b|\bguy|male|beard|shave|husband|father|dad|brother|\bson\b|\bboys?\b)/.test(s))r.f.who='Man';
+    if(r.f.who==='Man'){if(/\bspa\b/.test(s)||(/(massage|therapy)/.test(s)&&!/(salon|head|face|neck|shoulder|foot|calf)/.test(s)))r.f.msec=MSECS[1];else if(/(salon|hair|beard|shave|facial|clean ?up|detan|pedicure|manicure|colou?r|trim)/.test(s))r.f.msec=MSECS[0];if(/royal/.test(s)){r.f.mtier='Royale';r.f.mst='Royale'}else if(/prime/.test(s)){r.f.mtier='Prime';r.f.mst='Prime'}}
+    var sv=[];
+    if(/(haircut|hair cut)/.test(s)||(/hair/.test(s)&&!/hair\s*(colou?r|spa)/.test(s)))sv.push('Haircut');
+    if(/(beard|shave)/.test(s))sv.push('Beard trim');
+    if(/hair\s*colou?r|colou?ring|\bdye/.test(s))sv.push('Hair colour');
+    if(/hair\s*spa/.test(s))sv.push('Hair spa');
+    if(/(facial|cleanup)/.test(s))sv.push('Facial');
+    if(/wax/.test(s))sv.push('Waxing');
+    if(/thread/.test(s))sv.push('Threading');
+    if(/(manicure|nails)/.test(s))sv.push('Manicure');
+    if(/pedicure/.test(s))sv.push('Pedicure');
+    if(/massage/.test(s))sv.push('Massage');
+    if(r.f.who==='Woman'){
+      var hcs=[];
+      if(/(blow.?dry|bun\b|straighten|curls|waves)/.test(s))hcs.push('Blow dry & style');
+      if(/(haircut|hair cut|\btrim)/.test(s))hcs.push('Cut & trim');
+      if(/(hair\s*spa|hair care|repair mask)/.test(s))hcs.push('Hair care');
+      if(/(keratin|botox)/.test(s))hcs.push('Keratin & botox');
+      if(/(hair\s*colou?r|colou?ring|\bdye|roots)/.test(s))hcs.push('Hair colour');
+      if(/(extension|topper)/.test(s))hcs.push('Hair extensions');
+      if(/(balayage|ombre|highlight|fashion colou?r)/.test(s))hcs.push('Fashion colour');
+      var spa=/(massage|\bspa\b)/.test(s)&&!/hair\s*spa/.test(s)&&!/spa\s*(pedicure|manicure)/.test(s);
+      if(hcs.length||/hair studio/.test(s)){r.f.wsec=WSECS[2];if(hcs.length)r.f.hcat=hcs;sv=[]}
+      else if(spa){r.f.wsec=WSECS[1];sv=[];if(/luxe/.test(s))r.f.stier='Luxe';else if(/prime/.test(s))r.f.stier='Prime';if(/post.?natal/.test(s)&&r.f.stier!=='Luxe'){r.f.stier='Prime';r.f.scat=['Post natal']}if(/(elder|senior)/.test(s)){r.f.stier='Prime';r.f.scat=['Elder care']}}
+      else{
+        var hadSv=sv.length>0||/(salon|bleach|detan|wedding|bridal|manicure|pedicure|mani|pedi|facial|wax|thread|cleanup)/.test(s);
+        sv=[];if(hadSv)r.f.wsec=WSECS[0];var lt=/luxe/.test(s)?'Luxe':/prime/.test(s)?'Prime':/(wedding|bridal)/.test(s)?'Prime':null;
+        if(lt){r.f.ltier=lt;var ls=[];
+          if(/(wax|thread)/.test(s))ls.push('Waxing & threading');
+          if(/(japanese|korean)/.test(s))ls.push('Japanese & Korean rituals');
+          if(/facial/.test(s))ls.push(lt==='Luxe'?'Signature facial':'Signature facial & cleanup');
+          if(/cleanup/.test(s)&&lt==='Luxe')ls.push('Cleanup');
+          if(/(pedicure|manicure|nails)/.test(s))ls.push('Pedicure & manicure');
+          if(/(bleach|detan|d-tan)/.test(s))ls.push('Bleach, detan & massages');
+          if(/(wedding|bridal)/.test(s)&&lt==='Prime')ls.push('Wedding essentials');
+          if(ls.length)r.f.lsv=ls}
+      }
+      sv=sv.filter(function(x,i){return sv.indexOf(x)===i});
+    }else if(r.f.who)sv=sv.filter(function(x){return SVL[r.f.who].indexOf(x)>-1});
+    if(sv.length)r.f.svc=sv;
+  }
+  return r;
+}
+function cleanAI(o){
+  if(!o||typeof o!=='object')return null;
+  var cat=['ac','clean','salon'].indexOf(o.category)>-1?o.category:null,f={};
+  function pick(k,opts){var v=o[k]==null?null:String(o[k]);if(v&&opts.indexOf(v)>-1)f[k]=v}
+  pick('units',['1','2','3','4']);pick('type',['Split','Window']);pick('issue',ISSUES);pick('fault',FAULTS);
+  pick('brand',BRANDS);pick('bhk',['1 BHK','2 BHK','3 BHK','4 BHK']);if(o.area!=null){var ar=parseInt(o.area,10);if(ar>=200&&ar<=10000)f.area=String(ar)}pick('furn',['Unfurnished','Semi-furnished','Fully furnished']);pick('cond',['Light','Normal','Heavy']);pick('who',['Woman','Man']);
+  if(Array.isArray(o.svc)){var sv=o.svc.filter(function(x){return SVC.indexOf(x)>-1});if(sv.length)f.svc=sv.filter(function(x,i){return sv.indexOf(x)===i})}
+  if(f.who&&f.svc)f.svc=f.svc.filter(function(x){return SVL[f.who].indexOf(x)>-1});
+  var sec=o.section==null?null:String(o.section);
+  if(sec&&(MSECS.indexOf(sec)>-1||WSECS.indexOf(sec)>-1)){
+    if(MSECS.indexOf(sec)>-1){f.who='Man';f.msec=sec;delete f.svc}else{f.who='Woman';f.wsec=sec;delete f.svc}
+    if(!cat)cat='salon';
+  }
+  var tr=o.tier==null?null:String(o.tier);if(['Royale','Luxe','Prime'].indexOf(tr)<0)tr=null;
+  var items=Array.isArray(o.items)?o.items.filter(function(x){return typeof x==='string'&&x.length<=90}).slice(0,12).map(nrm):[];
+  return {cat:cat,f:f,items:items,tier:tr};
+}
+function aiPrompt(t,catalog){
+  return 'You read a customer\'s description of a home-service job in India. Return ONLY JSON with these keys and no other text: '+
+  '{"category":"ac"|"clean"|"salon"|"other","units":1-4 or null,"type":"Split"|"Window"|null,"issue":"Routine service"|"Foam jet service"|"AC repair"|"Gas refill and check-up"|"Installation"|"Uninstallation"|null,"fault":"Less or no cooling"|"Power issue"|"Unwanted noise or smell"|"Water leakage"|null,'+
+  '"brand":"Daikin"|"LG"|"Voltas"|"Samsung"|"Hitachi"|"Blue Star"|"Other"|null,"area":square feet as a number or null,"bhk":"1 BHK"|"2 BHK"|"3 BHK"|"4 BHK"|null,"furn":"Unfurnished"|"Semi-furnished"|"Fully furnished"|null,"cond":"Light"|"Normal"|"Heavy"|null,"who":"Woman"|"Man"|null,'+
+  '"section":"Salon for men"|"Spa for men"|"Salon for women"|"Spa for women"|"Hair studio for women"|null,"tier":"Royale"|"Luxe"|"Prime"|null,'+
+  '"items":[exact names copied from the MENU below that the customer asked for; [] if none],'+
+  '"svc":a list from ["Haircut","Beard trim","Hair colour","Hair spa","Facial","Waxing","Threading","Manicure","Pedicure","Massage"], empty if none}. '+
+  'Use null when the customer did not say it. Never guess. Do not add services the customer did not mention. Fix obvious spelling mistakes (for example "message" meant "massage" when the topic is a massage). For "items", copy names exactly as written in the MENU and never invent a name.'+
+  (catalog?'\nMENU:\n'+catalog:'')+
+  '\nCustomer text: """'+t.replace(/"""/g,'"')+'"""';
+}
+function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},ms)})])}
+function aiRead(t){
+  var pr=aiPrompt(t,catalogFor(parseLocal(t).f||{}));var p=sampleFn.json?sampleFn.json(pr,{modelTier:'quick',cache:false}):sampleFn(pr,{modelTier:'quick',cache:false}).then(function(r){return JSON.parse(r.text)});
+  return withTimeout(Promise.resolve(p),15000);
+}
+var usedAI=false;
+goQ.addEventListener('click',function(){
+  var t=jt.value.trim();S.text=t;goQ.disabled=true;var old=goQ.textContent;goQ.textContent='Reading your message...';usedAI=false;
+  var local=parseLocal(t);
+  var run=sampleFn?aiRead(t).then(function(o){usedAI=true;return cleanAI(o)}).catch(function(){return null}):Promise.resolve(null);
+  run.then(function(r){
+    var res;
+    if(r&&r.cat){res=r;if(local.cat===r.cat)res={cat:r.cat,f:Object.assign({},local.f,r.f)}}
+    else if(r)res={cat:local.cat,f:Object.assign({},local.f,r.f)};
+    else res=local;
+    S.cat=res.cat;S.ans=res.f||{};var tr0=r&&r.tier;if(tr0){if(S.ans.who==='Man'&&(tr0==='Royale'||tr0==='Prime')){S.ans.mtier=tr0;S.ans.mst=tr0}else if(S.ans.who==='Woman'&&(tr0==='Luxe'||tr0==='Prime')){S.ans.ltier=tr0;S.ans.stier=tr0}}S.want=(r&&r.items)||[];S.wantText=t;S.wantDone={};
+    goQ.textContent=old;goQ.disabled=false;
+    if(!res.cat){showOos(t);return}
+    renderQs();go('questions');
+  });
+});
+
+/* ---------- Questions ---------- */
+var qlist=$('#q-list'),goCard=$('#go-card'),qnote=$('#q-note');
+var ISSUES=['Routine service','Foam jet service','AC repair','Gas refill and check-up','Installation','Uninstallation'];
+var FAULTS=['Less or no cooling','Power issue','Unwanted noise or smell','Water leakage'];
+function syncAcs(){
+  var n=parseInt(S.ans.units,10)||0,a=S.ans.acs||[];
+  while(a.length<n)a.push({type:S.ans.type||'',brand:S.ans.brand||'',issue:S.ans.issue||'',fault:S.ans.fault||''});
+  a.length=n;S.ans.acs=a;
+}
+function acBlock(u,i,n){
+  var box=el('div','unitbox');box.appendChild(el('h4',null,n>1?'AC '+(i+1):'Your AC'));
+  function grp(label,opts,key){
+    var g=el('div','q');g.appendChild(el('b',null,label));var ch=el('div','chips');
+    opts.forEach(function(o){var on=u[key]===o;var b=el('button','chip'+(on?' on':''),o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
+      b.addEventListener('click',function(){u[key]=(key==='brand'&&on)?'':o;renderQs()});ch.appendChild(b)});
+    g.appendChild(ch);box.appendChild(g);
+  }
+  grp('Which type?',['Split','Window'],'type');
+  grp('Which brand is it? (optional)',BRANDS,'brand');
+  grp('What does it need?',ISSUES,'issue');
+  if(u.issue==='AC repair')grp('What is the problem?',FAULTS,'fault');
+  if(n>1&&i===0){var cp=el('button','link','Use these answers for all '+n+' ACs');cp.type='button';cp.style.margin='-4px 0 10px';
+    cp.addEventListener('click',function(){S.ans.acs.forEach(function(x,k){if(k>0){x.type=u.type;x.brand=u.brand;x.issue=u.issue;x.fault=u.fault}});renderQs()});box.appendChild(cp)}
+  return box;
+}
+function complete(){
+  if(!S.cat)return false;
+  if(S.cat==='ac'){syncAcs();return !!S.ans.units&&S.ans.acs.length>0&&S.ans.acs.every(function(u){return u.type&&u.issue&&(u.issue!=='AC repair'||u.fault)})}
+  return QSF(S.cat).every(function(q){var v=S.ans[q.k];if(q.optional)return true;if(q.kind==='num')return parseInt(v,10)>=200&&parseInt(v,10)<=10000;return q.multi?(v&&v.length):!!v});
+}
+
+/* ---------- Menu matching: AI picks exact menu names, code turns them into answers ---------- */
+var STOPW=['and','the','for','with','mins','min'],DROPW=['sublime','styling','styl','therapy','style'];
+function nrm(x){return String(x||'').toLowerCase().replace(/hair[\s-]+cut/g,'haircut').replace(/blow[\s-]*dry/g,'blowdry').replace(/[^a-z0-9]+/g,' ').trim()}
+function stem(w){if(w.length>5&&/ing$/.test(w)){var b=w.slice(0,-3);if(/([b-df-hj-np-tv-z])\1$/.test(b)&&!/(ll|ss)$/.test(b))b=b.slice(0,-1);return b}if(w.length>4&&/[^s]s$/.test(w))return w.slice(0,-1);return w}
+var SYN={colour:'color',boys:'boy',womn:'women',colouring:'color',coloring:'color',bridal:'wedding',pedi:'pedicure',mani:'manicure'};
+function syn(w){w=SYN[w]||w;return stem(w)}
+function toks(x){return nrm(String(x).replace(/\([^)]*\)/g,' ')).split(' ').map(syn).filter(function(w){return w.length>=3&&STOPW.indexOf(w)<0&&DROPW.indexOf(w)<0&&!/^\d+$/.test(w)})}
+function lev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1||a.length<5)return false;var i=0,j=0,d=0;
+  while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;
+    if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}
+  return d+(a.length-i)+(b.length-j)<=1}
+function textHas(text,name){var tw=nrm(text).split(' ').map(syn),nt=toks(name);if(!nt.length)return false;
+  var lt=String(text).toLowerCase();if(/\b(husband|him|he|brother|father|dad|son|man|male|guy)\b/.test(lt))tw.push('men');if(/\b(wife|her|she|sister|mother|mom|daughter|lady|ladies|girl|female)\b/.test(lt))tw.push('women');
+  return nt.every(function(t){return tw.some(function(w){return w===t||lev1(w,t)})});}
+function wantHit(name){
+  var w=S.want||[];if(w.length)return w.indexOf(nrm(name))>-1;
+  return S.wantText?textHas(S.wantText,name):false;
+}
+function groupNames(groups){var o=[];(groups||[]).forEach(function(c){c.i.forEach(function(it){o.push(it.n)})});return o}
+function tblNames(t){var o=[];Object.keys(t||{}).forEach(function(k){t[k].forEach(function(it){o.push(it.n)})});return o}
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
+function catalogFor(a){
+  var o=[];
+  if(a.who==='Man'){
+    if(a.msec!==MSECS[1])o.push('Salon for men: '+uniq(groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime))).join(' | '));
+    if(a.msec!==MSECS[0])o.push('Spa for men: '+uniq(groupNames(MSPA.Royale).concat(groupNames(MSPA.Prime))).join(' | '));
+  }else if(a.who==='Woman'){
+    if(!a.wsec||a.wsec===WSECS[0])o.push('Salon for women: '+uniq(tblNames(LSUB).concat(tblNames(PSUB),WAXM.map(function(x){return x.n}))).join(' | '));
+    if(!a.wsec||a.wsec===WSECS[1])o.push('Spa for women: '+uniq(groupNames(SPAM.Luxe).concat(groupNames(SPAM.Prime))).join(' | '));
+    if(!a.wsec||a.wsec===WSECS[2])o.push('Hair studio for women: '+groupNames(HAIR).join(' | '));
+  }
+  return o.join('\n');
+}
+function addTo(a,k,v){var l=(a[k]||[]).slice();if(l.indexOf(v)<0)l.push(v);a[k]=l}
+function pruneHits(hit){var ts=hit.map(function(it){return toks(it.n)});
+  return hit.filter(function(it,i){return !hit.some(function(o,j){return j!==i&&ts[j].length>ts[i].length&&ts[i].every(function(t){return ts[j].indexOf(t)>-1})})})}
+var GEN=['book','want','need','salon','spa','royale','prime','luxe','royal','home','please','service','treatment','package','men','women','man','woman','husband','wife','him','her','massage','therapy'];
+function catFallback(a,groups,catKey){if((a[catKey]||[]).length)return;
+  var tk=toks(S.wantText||'').filter(function(w){return w.length>=4&&GEN.indexOf(w)<0});if(!tk.length)return;
+  var hit=(groups||[]).filter(function(c){return c.i.some(function(it){var nt=toks(it.n);return tk.some(function(w){return nt.indexOf(w)>-1})})});
+  if(hit.length&&hit.length<=2)hit.forEach(function(c){addTo(a,catKey,c.c)})}
+function fillGroups(a,groups,catKey,itemKey,varKey){
+  var seen={};
+  (groups||[]).forEach(function(c){var hit=pruneHits(c.i.filter(function(it){return wantHit(it.n)&&!seen[it.n]}));if(!hit.length)return;
+    addTo(a,catKey,c.c);hit.forEach(function(it){seen[it.n]=1;addTo(a,itemKey(c.c),it.n);
+      if(it.v&&varKey){var vp=varPick(S.wantText||'',it.v,false);if(vp.names.length)a[varKey(c.c,it.n)]=vp.names[0]}})});
+}
+function anyHit(names){return names.some(wantHit)}
+function vHit(text,name){var d=String(name).match(/^(\d+)\s*mins?$/i);
+  if(d)return new RegExp('\\b'+d[1]+'\\s*(mins?|minutes?)\\b','i').test(text)?1:0;
+  var nums=String(name).match(/\d+/g)||[];
+  if(nums.some(function(n){return !new RegExp('\\b'+n+'\\b').test(text)}))return 0;
+  return textHas(text,name)?Math.max(1,toks(name).length):0}
+function varPick(text,vl,multi){
+  var hits=[],best=0;(vl||[]).forEach(function(v0){var v=typeof v0==='string'?{v:v0}:v0;var sc=vHit(text,v.v);if(sc){hits.push({v:v.v,sc:sc});if(sc>best)best=sc}});
+  if(!hits.length)return {names:[],best:0};
+  if(multi)return {names:hits.map(function(h){return h.v}),best:best};
+  var top=hits.filter(function(h){return h.sc===best});
+  return {names:top.length===1?[top[0].v]:[],best:best};
+}
+function tierScore(a,t){
+  var T=LSUBT[t]||{},sc=0;
+  Object.keys(T).forEach(function(svc){if(t==='Luxe'&&svc===WAXN)return;T[svc].forEach(function(it){if(wantHit(it.n))sc+=1+(it.v?varPick(S.wantText||'',it.v,!!it.m).best:0)})});
+  if(t==='Luxe')WAXM.forEach(function(it){if(wantHit(it.n))sc+=1+(it.v?varPick(S.wantText||'',it.v,!!it.m).best:0)});
+  return sc;
+}
+function applyWant(){
+  var a=S.ans;if(S.cat!=='salon'||!((S.want&&S.want.length)||S.wantText))return;
+  S.wantDone=S.wantDone||{};
+  function once(k,fn){if(S.wantDone[k])return;S.wantDone[k]=1;fn()}
+  if(a.who==='Man'){
+    if(!a.msec){var sa=anyHit(groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime))),sp=anyHit(groupNames(MSPA.Royale).concat(groupNames(MSPA.Prime)));
+      if(sp&&!sa)a.msec=MSECS[1];else if(sa&&!sp)a.msec=MSECS[0];else if(sa&&sp)a.msec=MSECS[0]}
+    if(a.msec===MSECS[0]&&!a.mtier){var tr1=['Royale','Prime'].filter(function(t){return anyHit(groupNames(MSAL[t]))});if(tr1.length===1)a.mtier=tr1[0]}
+    if(a.msec===MSECS[1]&&!a.mst){var tr2=['Royale','Prime'].filter(function(t){return anyHit(groupNames(MSPA[t]))});if(tr2.length===1)a.mst=tr2[0]}
+    if(a.msec===MSECS[0]&&MSAL[a.mtier])once('ms:'+a.mtier,function(){var t=a.mtier;fillGroups(a,MSAL[t],'mcat',function(c){return 'mi:'+t+':'+c},function(c,n){return 'mv:'+t+':'+n});catFallback(a,MSAL[t],'mcat')});
+    if(a.msec===MSECS[1]&&MSPA[a.mst])once('sp:'+a.mst,function(){var t=a.mst;fillGroups(a,MSPA[t],'msc',function(c){return 'ms:'+t+':'+c},function(c,n){return 'mx:'+t+':'+c+':'+n});catFallback(a,MSPA[t],'msc')});
+  }else if(a.who==='Woman'){
+    if(!a.wsec){var cs={};
+      cs[WSECS[0]]=anyHit(tblNames(LSUB).concat(tblNames(PSUB),WAXM.map(function(x){return x.n})));
+      cs[WSECS[1]]=anyHit(groupNames(SPAM.Luxe).concat(groupNames(SPAM.Prime)));
+      cs[WSECS[2]]=anyHit(groupNames(HAIR));
+      var on=WSECS.filter(function(k){return cs[k]});if(on.length===1)a.wsec=on[0]}
+    if(a.wsec===WSECS[1]&&!a.stier){var tw3=/\bluxe\b/i.test(S.wantText||'')?'Luxe':/\bprime\b/i.test(S.wantText||'')?'Prime':'';if(tw3)a.stier=tw3}
+    if(a.wsec===WSECS[1]&&!a.stier){var tr3=['Luxe','Prime'].filter(function(t){return anyHit(groupNames(SPAM[t]))});if(tr3.length===1)a.stier=tr3[0]}
+    if(a.wsec===WSECS[0]&&!a.ltier){var sl=tierScore(a,'Luxe'),sp2=tierScore(a,'Prime');if(sl>sp2)a.ltier='Luxe';else if(sp2>sl)a.ltier='Prime'}
+    if(a.wsec===WSECS[1]&&SPAM[a.stier])once('ws:'+a.stier,function(){var t=a.stier;fillGroups(a,SPAM[t],'scat',function(c){return 'si:'+t+':'+c},function(c,n){return 'sv:'+t+':'+n});catFallback(a,SPAM[t],'scat')});
+    if(a.wsec===WSECS[2])once('wh',function(){fillGroups(a,HAIR,'hcat',function(c){return 'hi:'+c},function(c,n){return 'hv:'+n})});
+    if(a.wsec===WSECS[0]&&LSAL[a.ltier])once('wl:'+a.ltier,function(){
+      var T=subTbl(a);
+      var tx=S.wantText||'';
+      Object.keys(T).forEach(function(svc){if(a.ltier==='Luxe'&&svc===WAXN)return;var hit=pruneHits(T[svc].filter(function(it){return wantHit(it.n)}));if(!hit.length)return;
+        addTo(a,'lsv',svc);hit.forEach(function(it){addTo(a,'lss:'+svc,it.n);
+          if(it.v){var vp=varPick(tx,it.v,!!it.m);if(vp.names.length)a['lv:'+svc+':'+it.n]=it.m?vp.names:vp.names[0]}})});
+      if(!(a.lsv&&a.lsv.length)){var kw=[[/wax/,WAXN],[/(thread|eyebrow)/,WAXN],[/(mani|pedi)/,'Pedicure & manicure'],[/facial/,a.ltier==='Luxe'?'Signature facial':'Signature facial & cleanup'],[/(cleanup|clean up)/,a.ltier==='Luxe'?'Cleanup':'Signature facial & cleanup'],[/(bleach|detan)/,'Bleach, detan & massages']],lw=tx.toLowerCase();
+        kw.forEach(function(k){if(k[0].test(lw)&&(a.ltier!=='Luxe'||k[1]===WAXN||T[k[1]]))addTo(a,'lsv',k[1])})}
+      if(a.ltier==='Luxe'){var wh=pruneHits(WAXM.filter(function(it){return wantHit(it.n)}));if(wh.length){addTo(a,'lsv',WAXN);wh.forEach(function(it){addTo(a,'wxs',it.n);
+        if(it.v){var vq=varPick(tx,it.v,!!it.m);if(vq.names.length)a['wv:'+it.n]=it.m?vq.names:vq.names[0]}})}}
+    });
+  }
+}
+function tidyChips(root){
+  Array.prototype.forEach.call(root.querySelectorAll('.chips'),function(ch){
+    var cs=ch.querySelectorAll('.chip');var n=cs.length;if(!n)return;
+    var mx=0;Array.prototype.forEach.call(cs,function(c){mx=Math.max(mx,c.textContent.length)});
+    ch.classList.remove('seg-row','grid2','list');
+    if((n<=3&&mx<=16)||(n<=5&&mx<=3)){ch.classList.add('seg-row');ch.style.setProperty('--n',n)}
+    else if(mx<=20)ch.classList.add('grid2');
+    else ch.classList.add('list');
+  });
+}
+function renderQs(){
+  applyWant();
+  clear(qlist);
+  if(!S.cat){
+    qnote.textContent='This prototype covers three jobs. Pick the closest one.';
+    var g=el('div','q'),ch=el('div','chips');
+    Object.keys(CATS).forEach(function(k){var c=el('button','chip',CATS[k].label);c.type='button';c.addEventListener('click',function(){S.cat=k;S.ans={};renderQs()});ch.appendChild(c)});
+    g.appendChild(el('b',null,'Which job is this?'));g.appendChild(ch);qlist.appendChild(g);tidyChips(qlist);goCard.disabled=true;return;
+  }
+  var c=CATS[S.cat];
+  var asked=QSF(S.cat).filter(function(q){return !q.optional});
+  var got=asked.filter(function(q){var v=S.ans[q.k];return q.multi?(v&&v.length):!!v}).length;
+  if(S.cat==='ac'){syncAcs();var nn=S.ans.acs.length*2,gg=0;S.ans.acs.forEach(function(u){if(u.type)gg++;if(u.issue&&(u.issue!=='AC repair'||u.fault))gg++});asked=new Array(1+nn);got=(S.ans.units?1:0)+gg}
+  qnote.textContent=(got?(usedAI?'I filled in '+got+' of '+asked.length+' from your message. ':'I picked up '+got+' of '+asked.length+' from your message. '):'I could not pick anything up from your message. ')+'I only ask what changes the scope or the price. Tap to correct anything.';
+  QSF(S.cat).forEach(function(q){
+    var g=el('div','q');g.appendChild(el('b',null,q.q+(q.optional?' (optional)':'')));
+    if(q.kind==='num'){
+      var ip=el('input','tin');ip.type='number';ip.inputMode='numeric';ip.min='200';ip.max='10000';ip.placeholder='Example: 1200';ip.setAttribute('aria-label',q.q);ip.value=S.ans[q.k]||'';
+      ip.addEventListener('input',function(){S.ans[q.k]=ip.value.trim();goCard.disabled=!complete()});
+      g.appendChild(ip);
+      var rg=RANGE[S.ans.bhk];
+      var h1=el('small',null,rg?S.ans.bhk+' is usually '+rg[0].toLocaleString('en-IN')+' to '+rg[1].toLocaleString('en-IN')+' sq ft carpet area.':'Pick the home size above to see the usual carpet area. You can enter 200 to 10,000 sq ft.');
+      var h2=el('small',null,'Above the usual range for your home size, the price goes up by ₹'+EXTRA[0]+' to ₹'+EXTRA[1]+' per extra sq ft.');
+      var h3=el('small','extra');h3.setAttribute('aria-live','polite');
+      function upd(){var v=parseInt(ip.value,10);h3.textContent='';h3.style.display='none';
+        if(rg&&v>rg[1]&&v<=10000){var ex=v-rg[1];h3.style.display='block';h3.textContent=ex.toLocaleString('en-IN')+' sq ft above the usual range: about +'+inr(ex*EXTRA[0])+' to +'+inr(ex*EXTRA[1])+' added to the price.'}}
+      ip.addEventListener('input',upd);upd();
+      g.appendChild(h1);g.appendChild(h2);g.appendChild(h3);qlist.appendChild(g);return;
+    }
+    if(q.kind==='brand'){
+      var bc=el('div','chips');
+      BRANDS.forEach(function(o){var on=S.ans.brand===o;var b=el('button','chip'+(on?' on':''),o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
+        b.addEventListener('click',function(){S.ans.brand=on?'':o;renderQs()});bc.appendChild(b)});
+      g.appendChild(bc);qlist.appendChild(g);return;
+    }
+    var ch=el('div','chips'+(q.multi?' multi':''));
+    var olist=q.opts;
+    if(q.k==='svc'&&!S.ans.who)ch.appendChild(el('small',null,'Pick who it is for to see the services.'));
+    olist.forEach(function(o){
+      var cur=S.ans[q.k];var on=q.multi?(cur&&cur.indexOf(o)>-1):cur===o;
+      var b=el('button','chip'+(on?' on':''),q.k==='who'?whoLbl(o):o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
+      b.addEventListener('click',function(){
+        if(q.k==='units'){S.ans.units=o;syncAcs();renderQs();return}
+        if(q.multi){var a=(S.ans[q.k]||[]).slice();var i=a.indexOf(o);if(i>-1)a.splice(i,1);else a.push(o);S.ans[q.k]=a}
+        else S.ans[q.k]=o;
+        if(q.k==='who'&&S.ans.svc)S.ans.svc=S.ans.svc.filter(function(x){return SVL[o].indexOf(x)>-1});
+        if(q.k==='wsec')S.ans.svc=[];
+        if(q.k==='msec'||q.k==='mtier'||q.k==='mst'||q.k==='who'){S.ans.mcat=[];S.ans.msc=[];Object.keys(S.ans).forEach(function(k){if(/^m[ivsx]:/.test(k))delete S.ans[k]})}
+        if(q.k==='ltier'){S.ans.lsv=[];S.ans.wxs=[];Object.keys(S.ans).forEach(function(k){if(/^(lss|lv|wv):/.test(k))delete S.ans[k]})}
+        renderQs();
+      });
+      ch.appendChild(b);
+    });
+    g.appendChild(ch);qlist.appendChild(g);
+  });
+  if(S.cat==='ac'){syncAcs();S.ans.acs.forEach(function(u,i){qlist.appendChild(acBlock(u,i,S.ans.acs.length))})}
+  if(S.cat!=='salon')qlist.appendChild(photoBlock());
+  tidyChips(qlist);
+  goCard.disabled=!complete();
+}
+
+/* ---------- Photo (stays on this device) ---------- */
+function photoBlock(){
+  var g=el('div','q');
+  g.appendChild(el('b',null,'Add a photo (optional)'));
+  var inp=el('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.style.display='none';inp.id='photo-in';
+  var b=el('button','photo');b.type='button';
+  var cam=el('span','cam');cam.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  var t=el('span');t.appendChild(el('b',null,S.cat==='ac'?'Photo of the AC or the broken part':'Photo of the area to clean'));
+  t.appendChild(el('span',null,'Helps the professional see the job. Stays on this device, nothing is uploaded. Please avoid faces and documents.'));
+  b.appendChild(cam);b.appendChild(t);b.addEventListener('click',function(){inp.click()});
+  inp.addEventListener('change',function(){
+    var f=inp.files&&inp.files[0];if(!f)return;
+    if(!/^image\//.test(f.type)){toast('Please pick an image.');return}
+    var rd=new FileReader();
+    rd.onload=function(){
+      var im=new Image();
+      im.onload=function(){
+        var m=720,sc=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+        cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        S.photo=cv.toDataURL('image/jpeg',0.8);renderQs();
+      };
+      im.onerror=function(){toast('Could not read that photo.')};
+      im.src=rd.result;
+    };
+    rd.onerror=function(){toast('Could not read that photo.')};
+    rd.readAsDataURL(f);
+  });
+  g.appendChild(inp);g.appendChild(b);
+  if(S.photo){
+    var row=el('div','thumbrow');var im=el('img');im.src=S.photo;im.alt='Your photo';row.appendChild(im);
+    var rm=el('button','link','Remove photo');rm.type='button';rm.addEventListener('click',function(){S.photo=null;renderQs()});row.appendChild(rm);g.appendChild(row);
+  }
+  return g;
+}
+
+/* ---------- Building the card ---------- */
+function mins(m){if(m<60)return m+' min';var h=Math.floor(m/60),r=m%60;return h+' hr'+(r?' '+r+' min':'')}
+function buildCard(){
+  var c=buildCardRaw(),a=S.ans,d=60;
+  if(S.cat==='ac'){d=c.mins}
+  else if(S.cat==='clean'){d=c.mins||(Math.max(3,Math.min(12,Math.round(parseInt(a.area,10)/230)))*60+30)}
+  else if(c.mins!=null){d=c.mins}
+  else{d=0;a.svc.forEach(function(x){d+=SAL[a.who][x][2]})}
+  c.dur=d;c.cat=S.cat;return c;
+}
+function buildCardRaw(){
+  var a=S.ans,c;
+  if(S.cat==='ac'){
+    var us=a.acs,n=us.length,low=0,high=0,vf=false,anyGas=false,incs=[],exc0=[],mins0=[0,0],chk=[],lines=[];
+    var PR={'Routine service':{Split:[549,649],Window:[449,549]},'Foam jet service':{Split:[799,999],Window:[649,799]},'Installation':{Split:[1499,2199],Window:[799,1199]},'Uninstallation':{Split:[599,899],Window:[399,599]}};
+    var MN={'Routine service':[45,60],'Foam jet service':[60,75],'Installation':{Split:[90,120],Window:[60,75]},'Uninstallation':{Split:[45,60],Window:[30,45]}};
+    var INC={'Routine service':['Filter, coil and drain cleaning','Cooling and drainage test','Report on anything that needs repair'],
+      'Foam jet service':['Foam jet wash of indoor coil and blower','Filter and drain cleaning','Cooling test after service'],
+      'Gas refill and check-up':['Leak check','Gas top-up to the right level','Cooling test after refill'],
+      'Installation':['Mounting the indoor and outdoor unit','Up to 3 m of copper pipe and wiring','Test run after installation'],
+      'Uninstallation':['Safe gas pump-down and disconnection','Removal of the indoor and outdoor unit','Pipes and wiring capped'],
+      'insp':['Inspection of each unit that needs it','Cause of the problem explained','A written quote for the repair']};
+    var EXC={'Routine service':['Gas refill','Spare parts','Repairs found during service'],'Foam jet service':['Gas refill','Spare parts','Repairs found during service'],'Gas refill and check-up':['Leak repair','Spare parts'],
+      'Installation':['Extra pipe beyond 3 m, a stand or a new power point','Drilling in hard walls, if extra effort is needed'],'Uninstallation':['Re-installation at the new place','Wall repair or painting'],'insp':['The repair itself until you approve the quote','Spare parts']};
+    function add(arr,list){list.forEach(function(x){if(arr.indexOf(x)===-1)arr.push(x)})}
+    function lab(u){return u.issue==='AC repair'?'repair, '+u.fault.toLowerCase():u.issue.toLowerCase()}
+    us.forEach(function(u,i){
+      var k=u.issue,tp=u.type==='Window'?'Window':'Split';
+      if(PR[k]){low+=PR[k][tp][0];high+=PR[k][tp][1];var m=MN[k][tp]||MN[k];mins0[0]+=m[0];mins0[1]+=m[1]}
+      else if(k==='Gas refill and check-up'){low+=1800;high+=2600;mins0[0]+=60;mins0[1]+=90;anyGas=true}
+      else{vf=true;mins0[0]+=30;mins0[1]+=30;k='insp'}
+      add(incs,INC[k]);add(exc0,EXC[k]);
+      lines.push((n>1?'AC '+(i+1)+': ':'')+u.type+(u.brand&&u.brand!=='Other'?' ('+u.brand+')':'')+', '+lab(u));
+      if(!u.brand)chk.push((n>1?'Brand not given for AC '+(i+1)+'. ':'Brand not given. ')+'The professional may ask for it.');
+    });
+    if(vf){low+=299;high+=399}
+    var tag=vf?'Inspect':anyGas?'Estimate':'Fixed';
+    var allInsp=us.every(function(u){return u.issue==='AC repair'});
+    var first=us[0],uni=us.every(function(u){return u.type===first.type&&u.brand===first.brand&&u.issue===first.issue&&u.fault===first.fault});
+    var sameIssue=us.every(function(u){return u.issue===first.issue});
+    var title=uni?n+' '+first.type+' AC'+(n>1?'s':'')+(first.brand&&first.brand!=='Other'?' ('+first.brand+')':'')+', '+lab(first)
+      :sameIssue?n+' ACs, '+(first.issue==='AC repair'?'repair':first.issue.toLowerCase()):n+' ACs, different jobs';
+    var note=tag==='Fixed'?'The price is set before you book. No extra charge for this scope.':
+      tag==='Estimate'?'Gas refill depends on how much gas is needed, so part of this is an estimate. You see the final price before work starts.':
+      (allInsp?'A professional must inspect first. The repair price is quoted after inspection, and you approve it before any work starts.':'Other jobs are priced now. Units with a repair need one inspection visit first (included in this range), and the repair is quoted after you approve it.');
+    var time;
+    if(vf&&allInsp)time='About '+mins(30*n)+' for the visit';else time=mins(mins0[0])+' to '+mins(mins0[1]);
+    var priceText=rg(low,high)+(vf&&allInsp?' visit fee':'');
+    var why;
+    if(uni&&first.issue==='Routine service')why=['The scope is the same every time, so I priced it as a fixed rate per unit.','Window units cost less to service than split units, so I used the '+first.type.toLowerCase()+' rate.'];
+    else if(uni&&first.issue==='Foam jet service')why=['A foam jet wash is a deeper clean than routine service, with a set rate per unit.','Window units cost less than split units, so I used the '+first.type.toLowerCase()+' rate.'];
+    else if(uni&&first.issue==='Gas refill and check-up')why=['How much gas is needed is only known on site, so I gave a range and marked it an estimate.','I included a leak check, since low gas usually means a leak.'];
+    else if(uni&&first.issue==='Installation')why=['Standard installation has a set rate per unit, with pipe up to 3 m included.','Anything beyond that, such as extra pipe or a stand, is shown as not included.'];
+    else if(uni&&first.issue==='Uninstallation')why=['Removing a unit has a set rate per unit, including safe gas pump-down.','Re-installation at the new place is a separate booking.'];
+    else if(uni)why=['"'+first.fault+'" can come from several causes, so I priced the inspection visit and not a repair.','You approve the written quote before any repair work starts.'];
+    else why=['Each AC is priced for its own job, because type and need change the work.','Service, installation and removal are set rates, gas refill is an estimate, and a repair needs one inspection visit first.'];
+    if(!S.photo)chk.push('No photo added. A photo of the unit speeds up the visit.');
+    chk.push('Confirm the number of units: '+n+'.');
+    var inc=uni?incs:lines.concat(incs);
+    c={kicker:'AC service',title:title,sum:(uni?'':lines.join('\n')+'\n')+'From your message: '+S.text,low:low,high:high,tag:tag,note:note,inc:inc,exc:exc0,time:time,priceText:priceText,why:why,chk:chk,feeOnly:vf&&allInsp,minN:uni?3:Math.max(3,n),mins:Math.round((mins0[0]+mins0[1])/2)};
+  }else if(S.cat==='clean'&&a.job&&a.job!=='Full home'){
+    c=cleanOther(a);
+  }else if(S.cat==='clean'){
+    var base=0;
+    var fm={'Unfurnished':1,'Semi-furnished':1.1,'Fully furnished':1.2}[a.furn],cm={'Light':0.95,'Normal':1,'Heavy':1.15}[a.cond];
+    var area=parseInt(a.area,10);base=Math.max(2799,1500+2.8*area);
+    var fl=parseInt(a.floors,10)||1,hf=a.htype==='Duplex'?1.15:a.htype==='Bungalow'?1.1+0.15*(fl-1):1;
+    var est=base*fm*cm*hf;var lo=Math.round(est*0.93/50)*50,hi=Math.round(est*1.07/50)*50;
+    var rgn=RANGE[a.bhk],exs=rgn&&area>rgn[1]?area-rgn[1]:0;lo+=exs*EXTRA[0];hi+=exs*EXTRA[1];
+    var xo=extrasOf(a);lo+=xo.lo;hi+=xo.hi;
+    var hh=Math.max(3,Math.min(12,Math.round(area/230)))+Math.ceil(xo.mn/60);var hrs=hh+' to '+(hh+1)+' hours';
+    var chk2=[];
+    if(exs)chk2.push('Your area is '+exs.toLocaleString('en-IN')+' sq ft above the usual '+a.bhk+' range ('+rgn[0].toLocaleString('en-IN')+' to '+rgn[1].toLocaleString('en-IN')+'). The extra is added at ₹'+EXTRA[0]+' to ₹'+EXTRA[1]+' per sq ft. Please check the area.');
+    else if(rgn&&area<rgn[0])chk2.push(a.bhk+' is usually '+rgn[0].toLocaleString('en-IN')+' to '+rgn[1].toLocaleString('en-IN')+' sq ft. Please check the area you entered ('+area+').');
+    if(!S.photo)chk2.push('No photo added. A photo of the kitchen or bathroom helps.');
+    chk2.push('Confirm the condition: '+a.cond.toLowerCase()+' dirt.');
+    c={why:['I priced this from your area, '+area+' sq ft, which is the main driver of time and cost.','Furnishing ('+a.furn.toLowerCase()+') and dirt level ('+a.cond.toLowerCase()+') nudge the range up or down.','It is an estimate, because I have not seen the home.'],chk:chk2,kicker:'Home deep cleaning',title:a.bhk+' '+(a.htype||'flat').toLowerCase()+(a.htype==='Bungalow'?' ('+fl+' floor'+(fl>1?'s':'')+')':'')+', '+area.toLocaleString('en-IN')+' sq ft, '+a.furn.toLowerCase()+', '+a.cond.toLowerCase()+' dirt',sum:'From your message: '+S.text,low:lo,high:hi,tag:'Estimate',
+       note:'An estimate from the size, furnishing and condition you gave. It changes only if the home differs from what you described.',
+       inc:['Floors, windows and balconies','Kitchen and bathroom deep scrub','Dusting of fans, lights and shelves'].concat(xo.lines),exc:['Carpet shampoo','Items not selected above','Pest control'],time:hrs,priceText:rg(lo,hi)};
+  }else{
+    if(a.who==='Woman'&&a.wsec===WSECS[0]){
+      var wpk=waxPicks(a),spk=subPicks(a),sdone={};spk.forEach(function(x){sdone[x.svc]=1});var lp=LSAL[a.ltier].filter(function(x){return (a.lsv||[]).indexOf(x.n)>-1&&!(wpk.length&&x.n===WAXN&&a.ltier==='Luxe')&&!sdone[x.n]}),ll=0,lh=0,lm=0,lin=[];lp.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.n)});
+      spk.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.lbl)});
+      wpk.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.lbl)});
+      c={kicker:'Salon for women, '+a.ltier,title:lin.length>2?'Salon '+a.ltier+', '+lin.length+' services':lin.join(' and '),sum:'From your message: '+S.text,low:ll,high:lh,tag:'Fixed',note:(wpk.length||spk.length)?'Waxing and threading are priced from the exact options you picked. Other picks are priced from the treatment you chose.':'Each service has a set price range. The range covers the product options you pick on the day.',
+         inc:lin,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(lm),mins:lm,priceText:rg(ll,lh),
+         why:['Each service has its own set range, so I added up the ones you picked.',a.ltier==='Luxe'?'Luxe uses premium products and a more detailed service, so it is priced above Prime.':'Prime is the everyday range, priced below Luxe.'],chk:['Confirm the services: '+lin.join('; ')+'.','Product upgrades are not included.']};
+      return c;
+    }
+    if(a.who==='Woman'&&(a.wsec===WSECS[2]||a.wsec===WSECS[1])){
+      var isSpa=a.wsec===WSECS[1],hp=isSpa?spaPicks(a):hairPicks(a),hl=0,hh2=0,hm=0,hin=[];hp.forEach(function(x){hl+=x.p[0];hh2+=x.p[1];hm+=x.p[2];hin.push(x.lbl)});
+      var nmz=isSpa?'Spa '+a.stier:'Hair studio';var ht=hp.length>2?nmz+', '+hp.length+' services':hin.join(' and ');
+      c={kicker:isSpa?'Spa for women, '+a.stier:'Hair studio for women',title:ht,sum:'From your message: '+S.text,low:hl,high:hh2,tag:'Fixed',note:'Each service has a set price range. The range covers the product options you pick on the day.',
+         inc:hin,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(hm),mins:hm,priceText:rg(hl,hh2),
+         why:['Each service has its own set range, so I added up the ones you picked.','I only included the services and options you chose.'],chk:['Confirm the services: '+hin.join('; ')+'.','Colour shades are matched on the day. Product upgrades are not included.']};
+      return c;
+    }
+    if(a.who==='Man'&&a.msec===MSECS[0]){
+      var mp=mPicks(a),ml=0,mh=0,mm2=0,min=[];mp.forEach(function(x){ml+=x.p[0];mh+=x.p[1];mm2+=x.p[2];min.push(x.lbl)});
+      c={kicker:'Salon for men, '+a.mtier,title:min.length>2?'Salon for men, '+a.mtier+', '+min.length+' services':min.join(' and '),sum:'From your message: '+S.text,low:ml,high:mh,tag:'Fixed',note:'Each service has a set price range. The range covers the product options you pick on the day.',
+         inc:min,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(mm2),mins:mm2,priceText:rg(ml,mh),
+         why:['Each service has its own set range, so I added up the ones you picked.',a.mtier==='Royale'?'Royale uses premium products and a more detailed service, so it is priced above Prime.':'Prime is the everyday range, priced below Royale.'],chk:['Confirm the services: '+min.join('; ')+'.','Colour shades are matched on the day. Product upgrades are not included.']};
+      return c;
+    }
+    if(a.who==='Man'&&a.msec===MSECS[1]){
+      var sp=mSpaPicks(a),sl=0,sh=0,sm2=0,sn=[];sp.forEach(function(x){sl+=x.p[0];sh+=x.p[1];sm2+=x.p[2];sn.push(x.lbl)});
+      c={kicker:'Spa for men, '+a.mst,title:sn.length>2?'Spa for men, '+a.mst+', '+sn.length+' services':sn.join(' and '),sum:'From your message: '+S.text,low:sl,high:sh,tag:'Fixed',note:'Each service has a set price range. The range covers the product options you pick on the day.',
+         inc:sn,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(sm2),mins:sm2,priceText:rg(sl,sh),
+         why:['Each service has its own set range, so I added up the ones you picked.',a.mst==='Royale'?'Royale uses premium oils and a more detailed therapy, so it is priced above Prime.':'Prime is the everyday range, priced below Royale.'],chk:['Confirm the services: '+sn.join('; ')+'.','Product upgrades are not included.']};
+      return c;
+    }
+    var tbl=SAL[a.who],lo2=0,hi2=0,mn=0,inc2=[];
+    a.svc.forEach(function(s){lo2+=tbl[s][0];hi2+=tbl[s][1];mn+=tbl[s][2];inc2.push(SAL_IN[s])});
+    c={kicker:a.who==='Woman'?(a.wsec||'Salon for women'):'Salon at home',title:a.svc.join(', ')+' for '+(a.who==='Woman'?'a woman':'a man'),sum:'From your message: '+S.text,low:lo2,high:hi2,tag:'Fixed',
+       note:'Each service has a set price range. The range covers the product options you pick on the day.',
+       inc:inc2,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(mn),priceText:rg(lo2,hi2),
+       why:['Each service has its own set range, so I added them up and marked the total fixed.','I only included the services you named.'],chk:['Confirm who it is for: '+(a.who==='Woman'?'a woman':'a man')+'.','Product upgrades are not included.']};
+  }
+  return c;
+}
+var thinking=false;
+goCard.addEventListener('click',function(){
+  if(thinking)return;thinking=true;
+  var card=buildCard();
+  var steps=['Reading what you told me','Matching it to a scope','Working out the price range','Flagging what needs your check'];
+  var ul=$('#think-steps');clear(ul);
+  var lis=steps.map(function(t){var li=el('li');var d=el('span','dot');li.appendChild(d);li.appendChild(el('span',null,t));ul.appendChild(li);return li});
+  $('#think-sub').textContent=card.kicker+': '+card.title;
+  $('#think-mode').textContent=usedAI?'AI read your message. The price comes from fixed rates in this prototype, not from the AI.':'Your message is read here. The price comes from fixed rates in this prototype.';
+  go('think');
+  var i=0;
+  function tick(){
+    if(i>0){lis[i-1].className='done';lis[i-1].firstChild.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>'}
+    if(i<lis.length){lis[i].className='run';i++;setTimeout(tick,650)}
+    else{setTimeout(function(){
+      S.card=card;S.pro='same';S.proPick=0;S.proCustom='';$('#pro-q').value='';fb(null);renderCard();
+      S.stack.pop();go('card');thinking=false;
+    },350)}
+  }
+  tick();
+});
+
+/* ---------- Card screen ---------- */
+function fillList(id,items,kind){
+  var u=$(id);clear(u);
+  items.forEach(function(t){var li=el('li',kind);li.appendChild(svg(kind==='in'?'check':'dash'));li.appendChild(el('span',null,t));u.appendChild(li)});
+}
+function renderCard(){
+  var c=S.card;
+  $('#c-by').textContent=usedAI?'Job Card assistant (AI)':'Job Card assistant';
+  $('#c-cert').textContent='Certainty: '+(c.tag==='Fixed'?'High':c.tag==='Estimate'?'Medium':'Visit needed');
+  fillList('#c-why',c.why,'in');fillList('#c-check',c.chk,'out');var pm=$('#c-prom');clear(pm);pm.appendChild(promBlock(false,isAcCard(c)));
+  $('#c-photo-blk').style.display=S.photo?'block':'none';if(S.photo)$('#c-photo').src=S.photo;
+  $('#c-lead').textContent='Here is your Job Card for '+c.title+'. Check the range, then pick your professional.';
+  renderNext();
+  $('#c-kicker').textContent=c.kicker;$('#c-title').textContent=c.title;$('#c-sum').textContent=c.sum;
+  $('#c-amt').textContent=c.priceText;
+  var p=$('#c-pill');p.className='pill '+c.tag;p.textContent=c.tag==='Inspect'?'Needs inspection':c.tag;
+  $('#c-tagnote').textContent=c.note;$('#c-time').textContent='Time needed: '+c.time;
+  fillList('#c-in',c.inc,'in');fillList('#c-out',c.exc,'out');
+  renderPro();
+}
+function renderPro(){
+  $$('#pro-seg .chip').forEach(function(b){b.classList.toggle('on',b.dataset.pro===S.pro)});
+  var box=$('#pros');clear(box);var note=$('#pro-note');
+  if(S.pro==='same')note.textContent='Sample: your usual professional, Deepa R. (4.8 stars, 320 jobs), if free at your slot.';
+  else if(S.pro==='best')note.textContent='We match the best available professional for your slot.';
+  else note.textContent='Search for a professional your friend recommended, or pick a sample. You confirm the slot at booking.';
+  var pq=$('#pro-q');pq.style.display=S.pro==='choose'?'block':'none';
+  if(S.pro==='choose'){
+    var q=pq.value.trim().toLowerCase();var shown=0;
+    PROS.forEach(function(p,i){
+      if(q&&p.n.toLowerCase().indexOf(q)===-1)return;shown++;
+      var b=el('button','pro'+(i===S.proPick?' on':''));b.type='button';
+      b.appendChild(el('span','ava',p.n.charAt(0)));
+      var d=el('span');d.appendChild(el('b',null,p.n));d.appendChild(el('small',null,p.r+' stars, '+p.j));b.appendChild(d);
+      b.addEventListener('click',function(){S.proPick=i;S.proCustom='';renderPro()});box.appendChild(b);
+    });
+    var raw=pq.value.trim();
+    if(raw&&!shown){
+      var rb=el('button','pro'+(S.proCustom===raw?' on':''));rb.type='button';
+      rb.appendChild(el('span','ava','+'));var d2=el('span');d2.appendChild(el('b',null,'Request '+raw));d2.appendChild(el('small',null,'Not in the sample list. Availability is checked at booking.'));rb.appendChild(d2);
+      rb.addEventListener('click',function(){S.proCustom=raw;S.proPick=-1;renderPro()});box.appendChild(rb);
+    }
+    if(S.proCustom&&!raw){var cb=el('div','sub','Requested: '+S.proCustom);box.appendChild(cb)}
+  }
+}
+$$('#pro-seg .chip').forEach(function(b){b.addEventListener('click',function(){S.pro=b.dataset.pro;renderPro()})});
+$('#pro-q').addEventListener('input',renderPro);
+function renderNext(){
+  var r=$('#nextrow');clear(r);
+  var c=el('button','link','Start over');c.type='button';c.addEventListener('click',function(){S.cart=[];S.stack=['home'];jt.value='';show('home')});r.appendChild(c);
+}
+var fbVal=null;
+function fb(v){fbVal=v;$('#th-up').classList.toggle('on',v==='up');$('#th-down').classList.toggle('on',v==='down');
+  if(v)toast(v==='up'?'Thanks. Marked as clear (not stored).':'Thanks. Marked as unclear (not stored).')}
+$('#th-up').addEventListener('click',function(){fb('up')});
+$('#th-down').addEventListener('click',function(){fb('down')});
+function proText(){
+  if(S.pro==='same')return 'Same professional as last time (sample)';
+  if(S.pro==='best')return 'Best available professional';
+  if(S.proCustom)return 'Requested: '+S.proCustom+' (recommended by a friend, availability checked at booking)';
+  return PROS[S.proPick].n+' (sample)';
+}
+$('#go-book').addEventListener('click',function(){S.card.proTxt=proText();S.card.pi=proInfo();addToCart(S.card);renderAdd(true);go('add')});
+$$('[data-close]').forEach(function(b){b.addEventListener('click',function(){$('#'+b.dataset.close).classList.remove('on')})});
+
+/* ---------- Share card and friend view ---------- */
+function tagLabel(c){return c.tag==='Inspect'?'Needs inspection':c.tag}
+
+var SHIELD='<svg class="shield" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 1.2 2 4.6v8.1c0 6.3 4.3 11.2 11 14.1 6.7-2.9 11-7.8 11-14.1V4.6z" fill="#5B21D6"/><path d="M8 14l3.7 3.7L18.5 10.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function isAcCard(c){return !!c&&/^ac\b/i.test(c.kicker||'')}
+function promList(ac){
+  var a=['Trained & experienced professionals','Vetted & background-verified','Transparent & fixed pricing'];
+  if(ac)a.push('Unconditional warranty on all repair jobs');
+  return a;
+}
+function promBlock(mini,ac){
+  var b=el('div','blk prom'+(mini?' mini':''));var h=el('h4');h.innerHTML=SHIELD;h.appendChild(el('span',null,'Our promises'));b.appendChild(h);
+  var ul=el('ul');promList(ac).forEach(function(t){var li=el('li','in');li.appendChild(svg('check'));li.appendChild(el('span',null,t));ul.appendChild(li)});
+  b.appendChild(ul);return b;
+}
+function miniCard(c){
+  var d=el('div','card');d.style.margin='0';
+  var top=el('div','card-top');top.appendChild(el('div','kicker',c.kicker));top.appendChild(el('h3',null,c.title));d.appendChild(top);
+  var pr=el('div','price');var amt=el('span','amt',c.priceText);amt.style.fontSize='22px';pr.appendChild(amt);pr.appendChild(el('span','pill '+c.tag,tagLabel(c)));var tp=el('p',null,'Time: '+c.time);pr.appendChild(tp);d.appendChild(pr);
+  var b=el('div','blk');b.appendChild(el('h4',null,'Included'));var ul=el('ul');
+  c.inc.slice(0,c.minN||3).forEach(function(t){var li=el('li','in');li.appendChild(svg('check'));li.appendChild(el('span',null,t));ul.appendChild(li)});b.appendChild(ul);d.appendChild(b);
+  d.appendChild(promBlock(true,isAcCard(c)));
+  var p=el('div','blk');p.appendChild(el('h4',null,'Professional'));var pp=el('p',null,c.proTxt||proText());pp.style.cssText='margin:0;font-size:14px';p.appendChild(pp);d.appendChild(p);
+  return d;
+}
+$('#go-share').addEventListener('click',function(){
+  S.card.proTxt=proText();var h=$('#sh-card');clear(h);h.appendChild(miniCard(S.card));go('share');
+});
+var frCh='WhatsApp';
+function openFriend(ch){
+  frCh=ch;$('#fr-via').textContent='A friend shared this Job Card with you on '+ch+'. Is it fair?';
+  var h=$('#fr-card');clear(h);h.appendChild(miniCard(S.card));
+  $('#fr-out').textContent='';$('#fr-qwrap').style.display='none';$('#fr-msg').value='';$('#fr-send').disabled=true;go('friend');
+}
+$('#sh-wa').addEventListener('click',function(){openFriend('WhatsApp')});
+$('#sh-ig').addEventListener('click',function(){openFriend('Instagram')});
+function sentNote(what){return what+' Sent to the sender on '+frCh+', and the same update now shows on their Job Card in the app (simulated, nothing was actually sent).'}
+$('#fr-fair').addEventListener('click',function(){$('#fr-qwrap').style.display='none';$('#fr-out').textContent=sentNote('"Looks fair" noted.')});
+var QS=['Is the price fixed?','Why this professional?','Can the time change?','Is anything extra?'];
+(function(){var h=$('#fr-q');QS.forEach(function(q){var c=el('button','chip',q);c.type='button';c.addEventListener('click',function(){$('#fr-out').textContent=sentNote('Question: "'+q+'".')});h.appendChild(c)})})();
+$('#fr-ask').addEventListener('click',function(){$('#fr-qwrap').style.display='block';$('#fr-out').textContent='Pick a question or write your own.'});
+$('#fr-msg').addEventListener('input',function(){$('#fr-send').disabled=this.value.trim().length<2});
+$('#fr-send').addEventListener('click',function(){var m=$('#fr-msg').value.trim();if(m.length<2)return;var q=m.length>80?m.slice(0,77)+'...':m;$('#fr-out').textContent=sentNote('Your message: "'+q+'".');$('#fr-msg').value='';this.disabled=true});
+$('#fr-back').addEventListener('click',back);
+
+/* ---------- Booking: cart, add another service ---------- */
+var CATLBL={ac:'AC service',clean:'Home cleaning',salon:'Salon at home'};
+var ADDON={
+ ac:[{t:'AC routine service, 1 split unit',low:549,high:649,tag:'Fixed',dur:55,time:'45 min to 1 hr',inc:['Filter, coil and drain cleaning','Cooling and drainage test','Report on anything that needs repair']},
+     {t:'Foam jet service, 1 split unit',low:799,high:999,tag:'Fixed',dur:68,time:'1 hr to 1 hr 15 min',inc:['Foam jet wash of indoor coil and blower','Filter and drain cleaning','Cooling test after service']},
+     {t:'AC repair inspection visit',low:299,high:399,tag:'Inspect',dur:30,time:'About 30 min',inc:['Cause of the problem explained','A written quote for the repair']},
+     {t:'Gas refill and check-up, 1 unit',low:1800,high:2600,tag:'Estimate',dur:80,time:'1 hr to 1 hr 30 min',inc:['Leak check','Gas top-up to the right level']},
+     {t:'AC installation, 1 split unit',low:1499,high:2199,tag:'Fixed',dur:105,time:'1 hr 30 min to 2 hr',inc:['Mounting the indoor and outdoor unit','Up to 3 m of copper pipe and wiring','Test run after installation']},
+     {t:'AC uninstallation, 1 split unit',low:599,high:899,tag:'Fixed',dur:53,time:'45 min to 1 hr',inc:['Safe gas pump-down and disconnection','Removal of the indoor and outdoor unit']}],
+ clean:[{t:'Bathroom deep cleaning, 1 bathroom',low:499,high:699,tag:'Fixed',dur:75,time:'About 1 hr 15 min',inc:['Floor and wall tile cleaning','Toilet and washbasin cleaning','Standard cleaning materials']},
+     {t:'Kitchen deep cleaning',low:1299,high:1899,tag:'Estimate',dur:150,time:'About 2 hr 30 min',inc:['Counters, sink and outside of cabinets','Stove area and wall tiles degreasing']},
+     {t:'Sofa shampoo, up to 5 seats',low:899,high:1299,tag:'Fixed',dur:75,time:'About 1 hr 15 min',inc:['Vacuum and shampoo','Stain treatment (standard)']},
+     {t:'Refrigerator cleaning',low:599,high:899,tag:'Fixed',dur:60,time:'About 1 hr',inc:['Inside and outside cleaning']},
+     {t:'Washing machine cleaning',low:499,high:749,tag:'Fixed',dur:45,time:'About 45 min',inc:['Drum, tray and outside cleaning']},
+     {t:'Microwave cleaning',low:349,high:499,tag:'Fixed',dur:30,time:'About 30 min',inc:['Inside and outside cleaning']},
+     {t:'Chimney cleaning',low:599,high:899,tag:'Fixed',dur:60,time:'About 1 hr',inc:['Filter and body cleaning']}],
+ salon:[{t:"Women's haircut",low:349,high:499,tag:'Fixed',dur:30,time:'About 30 min',inc:['Wash, cut and styling']},
+     {t:"Women's facial",low:899,high:1599,tag:'Fixed',dur:60,time:'About 1 hr',inc:['Cleanse, scrub and mask']},
+     {t:"Men's haircut",low:199,high:349,tag:'Fixed',dur:30,time:'About 30 min',inc:['Wash, cut and styling']},
+     {t:"Men's beard trim",low:149,high:299,tag:'Fixed',dur:20,time:'About 20 min',inc:['Shaping and clean-up']},
+     {t:"Women's threading",low:99,high:249,tag:'Fixed',dur:20,time:'About 20 min',inc:['Eyebrows and upper lip']},
+     {t:"Women's pedicure",low:699,high:1099,tag:'Fixed',dur:50,time:'About 50 min',inc:['Soak, scrub, shape and polish']},
+     {t:"Hair spa (women)",low:899,high:1499,tag:'Fixed',dur:60,time:'About 1 hr',inc:['Wash, mask and head massage']},
+     {t:"Hair colour (men)",low:799,high:1299,tag:'Fixed',dur:60,time:'About 1 hr',inc:['Application and wash']}]
+};
+function feeLbl(c){return c.tag==='Inspect'&&c.feeOnly!==false}
+function rangeText(c){return rg(c.low,c.high)+(feeLbl(c)?' visit fee':'')}
+function priceCell(c){var d=el('span','pc');d.appendChild(el('b',null,rg(c.low,c.high)));if(feeLbl(c))d.appendChild(el('small',null,'visit fee'));return d}
+function quickCard(cat,o){
+  return {cat:cat,kicker:CATLBL[cat],title:o.t,sum:'Added from a standard package.',low:o.low,high:o.high,tag:o.tag,time:o.time,dur:o.dur,inc:o.inc,exc:[],why:[],chk:[],priceText:rangeText(o),proTxt:'Best available professional',pi:{kind:'best'},quick:true,id:cat+o.t};
+}
+function proInfo(){
+  if(S.pro==='same')return {kind:'named',name:'Deepa R.'};
+  if(S.pro==='best')return {kind:'best'};
+  if(S.proCustom)return {kind:'pending',name:S.proCustom};
+  return {kind:'named',name:PROS[S.proPick].n};
+}
+function addToCart(c){if(S.cart.indexOf(c)===-1){c.proTxt=c.proTxt||proText();c.pi=c.pi||proInfo();S.cart.push(c)}}
+function totals(){var lo=0,hi=0,mn=0,insp=false;S.cart.forEach(function(c){lo+=c.low;hi+=c.high;mn+=c.dur;if(c.tag==='Inspect')insp=true});return {lo:lo,hi:hi,mn:mn,insp:insp}}
+var addCat=null,addOpen=false;
+function renderAdd(reset){
+  if(reset){addOpen=false;addCat=S.cart.length?S.cart[S.cart.length-1].cat:'ac'}
+  var last=S.cart[S.cart.length-1];
+  $('#add-q').textContent='Do you want to add another service? You can add one in '+(CATLBL[last.cat]||'the same category')+' or in another category.';
+  var cl=$('#add-cart');clear(cl);
+  S.cart.forEach(function(c,i){
+    var r=el('div','cartrow');var m=el('div','m');m.appendChild(el('b',null,c.title));m.appendChild(el('small',null,rangeText(c)+', '+c.time));r.appendChild(m);
+    r.appendChild(el('span','pill '+c.tag,tagLabel(c)));
+    if(S.cart.length>1){var x=el('button','xbtn','Remove');x.type='button';x.addEventListener('click',function(){S.cart.splice(i,1);S.slot=null;renderAdd()});r.appendChild(x)}
+    cl.appendChild(r);
+  });
+  $('#add-yn').style.display=addOpen?'none':'grid';
+  $('#add-panel').style.display=addOpen?'block':'none';
+  var cats=$('#add-cats');clear(cats);
+  [addCat].concat(Object.keys(CATLBL).filter(function(k){return k!==addCat})).forEach(function(k,idx){
+    var b=el('button','chip'+(k===addCat?' on':''),CATLBL[k]+(k===S.cart[S.cart.length-1].cat?' (same)':''));b.type='button';
+    b.addEventListener('click',function(){addCat=k;renderAdd()});cats.appendChild(b);
+  });
+  var lst=$('#add-list');clear(lst);
+  (ADDON[addCat]||[]).forEach(function(o){
+    var qc=quickCard(addCat,o);var inCart=S.cart.some(function(c){return c.id===qc.id});
+    var r=el('div','addrow');var m=el('div','m');m.appendChild(el('b',null,o.t));m.appendChild(el('small',null,rangeText(qc)+', '+o.time));r.appendChild(m);
+    var b=el('button','addbtn'+(inCart?' on':''),inCart?'Added':'Add');b.type='button';b.setAttribute('aria-pressed',inCart?'true':'false');
+    b.addEventListener('click',function(){
+      if(inCart){S.cart=S.cart.filter(function(c){return c.id!==qc.id})}else{S.cart.push(qc)}
+      S.slot=null;renderAdd();
+    });
+    r.appendChild(b);lst.appendChild(r);
+  });
+  var t=totals();$('#add-count').textContent=S.cart.length+' service'+(S.cart.length>1?'s':'');$('#add-total').textContent=rg(t.lo,t.hi);
+}
+$('#add-yes').addEventListener('click',function(){addOpen=true;renderAdd()});
+$('#add-no').addEventListener('click',function(){toSlot()});
+$('#add-desc').addEventListener('click',function(){startInput('',true)});
+$('#go-slot').addEventListener('click',function(){toSlot()});
+
+/* ---------- Time slots ---------- */
+var SLOTS=['8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
+function dateAt(i){var d=new Date();d.setDate(d.getDate()+1+i);return d}
+function booked(d,t){return ((d*7+t*3+(d%2)*2)%4===0)||(d===0&&t<2)}
+function fmtSlot(x){return x?dateAt(x.d).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+', '+SLOTS[x.t]:''}
+function span(c){return Math.max(1,Math.ceil(c.dur/60))}
+function toSlot(){S.cart.forEach(function(c){c.slot=null});S.act=0;S.watch=null;S.dsel=0;$('#slot-rem-out').textContent='';renderSlots();go('slot')}
+function taken(i,d,t){ /* is this hour used by another service of mine? */
+  var me=S.cart[i],w=span(me);
+  return S.cart.some(function(o,k){if(k===i||!o.slot||o.slot.d!==d)return false;var a0=o.slot.t,a1=a0+span(o),b0=t,b1=t+w;return b0<a1&&a0<b1});
+}
+function allSlots(){return S.cart.every(function(c){return !!c.slot})}
+function renderSlots(){
+  var i=S.act,cur=S.cart[i];
+  var sl=$('#svc-list');clear(sl);
+  S.cart.forEach(function(c,k){
+    var b=el('button','svcrow'+(k===i?' on':''));b.type='button';
+    var m=el('span','m');m.appendChild(el('b',null,(S.cart.length>1?(k+1)+'. ':'')+c.title));m.appendChild(el('small',null,'About '+mins(c.dur)));b.appendChild(m);
+    b.appendChild(el('span','st'+(c.slot?' ok':''),c.slot?fmtSlot(c.slot):'Pick a time'));
+    b.addEventListener('click',function(){S.act=k;S.watch=null;$('#slot-rem-out').textContent='';renderSlots()});sl.appendChild(b);
+  });
+  $('#slot-dur').textContent=S.cart.length>1?'Choose a time for service '+(i+1)+' of '+S.cart.length+'. Each service gets its own slot.':'This service needs about '+mins(cur.dur)+'. Pick when the professional should arrive.';
+  var dh=$('#dates');clear(dh);
+  for(var x=0;x<6;x++){(function(x){
+    var d=dateAt(x);var b=el('button','dchip'+(x===S.dsel?' on':''));b.type='button';
+    b.appendChild(el('span',null,d.toLocaleDateString('en-IN',{weekday:'short'})));b.appendChild(el('b',null,String(d.getDate())));b.appendChild(el('span',null,d.toLocaleDateString('en-IN',{month:'short'})));
+    b.addEventListener('click',function(){S.dsel=x;S.watch=null;renderSlots()});dh.appendChild(b);
+  })(x)}
+  var sh=$('#slots');clear(sh);var anyMine=false;
+  SLOTS.forEach(function(lbl,ti){
+    var mine=taken(i,S.dsel,ti),off=booked(S.dsel,ti)&&!mine;if(mine)anyMine=true;
+    var sel=cur.slot&&cur.slot.d===S.dsel&&cur.slot.t===ti;var w=S.watch&&S.watch.d===S.dsel&&S.watch.t===ti;
+    var b=el('button','slot'+(off||mine?' off':'')+(mine?' mine':'')+(sel?' on':'')+(w?' watch':''),lbl);b.type='button';
+    if(off)b.setAttribute('aria-label',lbl+', booked. Tap to ask for a reminder');
+    if(mine){b.setAttribute('aria-label',lbl+', used by your other service');b.disabled=true}
+    b.addEventListener('click',function(){
+      if(mine)return;
+      if(off){S.watch={d:S.dsel,t:ti};cur.slot=null}else{cur.slot={d:S.dsel,t:ti};S.watch=null}
+      $('#slot-rem-out').textContent='';renderSlots();
+    });
+    sh.appendChild(b);
+  });
+  $('#key-mine').style.display=S.cart.length>1?'inline':'none';
+  $('#slot-hint').textContent=S.watch?lbl2(S.watch)+' is booked. You can ask to be reminded if it opens up.':cur.slot?'Selected: '+fmtSlot(cur.slot)+'.':'Grey slots are already booked. Tap one to ask for a reminder.';
+  $('#slot-remind').textContent=S.watch?'Remind me when '+SLOTS[S.watch.t]+' opens':'Remind me when a slot opens';
+  var left=S.cart.filter(function(c){return !c.slot}).length;
+  var nxt=S.cart.findIndex(function(c,k){return !c.slot&&k!==i});
+  var gr=$('#go-review');
+  if(left&&nxt>-1&&cur.slot){gr.textContent='Next: pick a time for service '+(nxt+1);gr.disabled=false;gr.dataset.mode='next';gr.dataset.nxt=nxt}
+  else{gr.textContent='Continue';gr.dataset.mode='go';gr.disabled=!allSlots()}
+}
+function lbl2(w){return fmtSlot(w)}
+$('#slot-remind').addEventListener('click',function(){
+  $('#slot-rem-out').textContent='Reminder saved (simulated). A real app would message you when '+(S.watch?lbl2(S.watch):'a slot')+' opens. Nothing is sent from this prototype.';
+});
+$('#go-review').addEventListener('click',function(){
+  var gr=this;
+  if(gr.dataset.mode==='next'){S.act=parseInt(gr.dataset.nxt,10);S.watch=null;renderSlots();return}
+  S.addr=0;editing=-1;renderReview();go('review');
+});
+
+/* ---------- Address and Book now ---------- */
+var ADDRS=[['Home','Flat 12, Sample Apartments, Sector 21 (sample address)'],['Office','Sample Tower, Block B, Floor 4 (sample address)'],['Add a new address','']];
+var editing=-1;
+var PENCIL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+function addrOk(){return editing===-1&&(S.addr<2||$('#addr-new').value.trim().length>=8)}
+function addrText(){return S.addr<2?ADDRS[S.addr][0]+': '+ADDRS[S.addr][1]:'New address (not stored)'}
+function renderReview(){
+  var al=$('#addr-list');clear(al);
+  ADDRS.forEach(function(a,i){
+    if(i===2){
+      var r=el('button','pro'+(S.addr===i?' on':''));r.type='button';r.style.marginBottom='8px';
+      var d=el('span');d.appendChild(el('b',null,a[0]));r.appendChild(d);r.addEventListener('click',function(){S.addr=i;editing=-1;renderReview()});al.appendChild(r);return;
+    }
+    if(editing===i){
+      var box=el('div','pro edit on');box.style.marginBottom='8px';
+      box.appendChild(el('b',null,'Edit '+a[0]+' address'));
+      var ip=el('input','tin');ip.value=a[1].replace(/ \(sample address\)$/,'');ip.maxLength=120;ip.setAttribute('aria-label','Edit '+a[0]+' address');box.appendChild(ip);
+      box.appendChild(el('small',null,'Prototype only. Please do not type a real address.'));
+      var row=el('div','two');
+      var sv=el('button','btn small','Save');sv.type='button';
+      var cn=el('button','btn ghost small','Cancel');cn.type='button';
+      sv.disabled=true;ip.addEventListener('input',function(){sv.disabled=ip.value.trim().length<8});
+      ip.addEventListener('input',function(){sv.disabled=ip.value.trim().length<8});
+      sv.disabled=ip.value.trim().length<8;
+      sv.addEventListener('click',function(){a[1]=ip.value.trim();editing=-1;S.addr=i;renderReview();toast('Address updated for this prototype session only.')});
+      cn.addEventListener('click',function(){editing=-1;renderReview()});
+      row.appendChild(sv);row.appendChild(cn);box.appendChild(row);al.appendChild(box);return;
+    }
+    var w=el('div','pro'+(S.addr===i?' on':''));w.style.marginBottom='8px';
+    var m=el('button');m.type='button';m.style.cssText='flex:1;min-width:0;border:0;background:none;text-align:left;padding:0';
+    m.appendChild(el('b',null,a[0]));m.appendChild(el('small',null,a[1]));
+    m.addEventListener('click',function(){S.addr=i;renderReview()});
+    var ed=el('button','editbtn');ed.type='button';ed.innerHTML=PENCIL;ed.setAttribute('aria-label','Edit '+a[0]+' address');
+    ed.addEventListener('click',function(){editing=i;renderReview()});
+    w.appendChild(m);w.appendChild(ed);al.appendChild(w);
+  });
+  $('#addr-new').style.display=S.addr===2?'block':'none';
+  var l=$('#rv-lines');clear(l);
+  S.cart.forEach(function(c){var r=el('div','sumline');var a=el('span','lbl',c.title);r.appendChild(a);r.appendChild(priceCell(c));l.appendChild(r);
+    var s2=el('div','sub',c.proTxt+' · '+fmtSlot(c.slot));s2.style.cssText='margin:-2px 0 6px;font-size:12px';l.appendChild(s2)});
+  var t=totals();var r2=el('div','sumline tot');r2.appendChild(el('span',null,'Total (range)'));r2.appendChild(el('span',null,rg(t.lo,t.hi)));l.appendChild(r2);
+  var allFixed=S.cart.every(function(c){return c.tag==='Fixed'});
+  $('#rv-guar').innerHTML='';var gb=el('b',null,allFixed?'Price guaranteed for this scope':'Price confirmed before work starts');var gp=el('span',null,allFixed?'No extra charges for the services above, as listed in each Job Card.':'Estimates and inspection quotes are shown to you, and nothing extra happens without your approval.');$('#rv-guar').appendChild(gb);$('#rv-guar').appendChild(gp);var rp=$('#rv-prom');clear(rp);rp.appendChild(promBlock(true,S.cart.some(isAcCard)));
+  $('#rv-total').textContent=rg(t.lo,t.hi);
+  $('#book-now').disabled=!addrOk();
+}
+$('#addr-new').addEventListener('input',function(){$('#book-now').disabled=!addrOk()});
+$('#book-now').addEventListener('click',function(){
+  var t=totals(),a=addrText();
+  $('#dn-when').textContent=S.cart.length>1?S.cart.length+' services, each with its own time':fmtSlot(S.cart[0].slot);
+  var l=$('#dn-lines');clear(l);
+  S.cart.forEach(function(c){var r=el('div','sumline');r.appendChild(el('span','lbl',c.title));r.appendChild(priceCell(c));l.appendChild(r);
+    var s2=el('div','sub',fmtSlot(c.slot));s2.style.cssText='margin:-2px 0 6px;font-size:13px';l.appendChild(s2)});
+  var r1=el('div','sumline');r1.appendChild(el('span',null,'Address'));var ad=el('span',null,a);ad.style.cssText='max-width:210px';r1.appendChild(ad);l.appendChild(r1);
+  var r2=el('div','sumline tot');r2.appendChild(el('span',null,'Total (range)'));r2.appendChild(el('span',null,rg(t.lo,t.hi)));l.appendChild(r2);
+  var pb=$('#dn-pros');clear(pb);
+  pb.appendChild(el('p','h3','Your professional'+(S.cart.length>1?'s':'')));
+  S.cart.forEach(function(c){
+    var box=el('div','profix'),pi=c.pi||{kind:'best'};
+    box.appendChild(el('b',null,c.title+' · '+fmtSlot(c.slot)));
+    if(pi.kind==='named'){
+      box.appendChild(el('small',null,pi.name+' (sample), your chosen professional.'));
+      var cb=el('button','btn ghost','Call '+pi.name);cb.type='button';var out=el('div','reply');out.setAttribute('aria-live','polite');
+      cb.addEventListener('click',function(){out.textContent='Calling is simulated here. In the real app this would open your phone dialer. No call was made.'});
+      box.appendChild(cb);box.appendChild(out);
+    }else if(pi.kind==='pending'){
+      box.appendChild(el('small',null,'You asked for '+pi.name+'. We are checking if they are free at this time, and will confirm shortly.'));
+      var pe=el('button','btn ghost','Confirmation pending');pe.type='button';pe.disabled=true;box.appendChild(pe);
+    }else{
+      box.appendChild(el('small',null,'We pick the best available professional for this slot.'));
+      var as=el('button','btn ghost','Professional will be assigned to you shortly');as.type='button';as.disabled=true;box.appendChild(as);
+    }
+    pb.appendChild(box);
+  });
+  go('done');
+});
+$('#dn-start').addEventListener('click',function(){S.cart=[];S.slot=null;editing=-1;S.stack=['home'];jt.value='';show('home')});
+
+/* ---------- Bookings and the Phase 2 reminder preview ---------- */
+var bl=$('#bk-list');
+BOOKINGS.forEach(function(b,i){
+  var row=el('div','bk');var ic=el('div','ico');ic.appendChild(art(b.icon));row.appendChild(ic);
+  var m=el('div','meta');m.appendChild(el('b',null,b.t));m.appendChild(el('small',null,b.d));
+  var acts=el('div','acts');
+  var again=el('button','btn small','Book again');again.type='button';again.addEventListener('click',function(){startInput(b.sample)});
+  var rem=el('button','link','Set a reminder');rem.type='button';rem.addEventListener('click',function(){openRemind(i)});
+  acts.appendChild(again);acts.appendChild(rem);acts.appendChild(el('span','tag prev','Preview'));
+  m.appendChild(acts);row.appendChild(m);bl.appendChild(row);
+});
+var gap=4;
+['4 weeks','6 weeks','8 weeks'].forEach(function(t,i){
+  var c=el('button','chip'+(i===0?' on':''),t);c.type='button';c.dataset.gap=[4,6,8][i];
+  c.addEventListener('click',function(){gap=[4,6,8][i];$$('#rm-gap .chip').forEach(function(x){x.classList.toggle('on',x===c)})});$('#rm-gap').appendChild(c);
+});
+function openRemind(i){
+  S.rmFor=BOOKINGS[i];$('#rm-title').textContent='Set a reminder for '+S.rmFor.t.toLowerCase();
+  $('#rm-note').value='';clear($('#rm-out'));$('#ov-remind').classList.add('on');
+}
+$('#rm-save').addEventListener('click',function(){
+  var out=$('#rm-out');clear(out);var note=$('#rm-note').value.trim();
+  var box=el('div','preview');box.style.margin='14px 0 0';
+  box.appendChild(el('span','tag prev','What you would get in '+gap+' weeks'));
+  var h=el('b',null,'Time for your '+S.rmFor.t.toLowerCase()+'?');h.style.display='block';h.style.marginTop='8px';box.appendChild(h);
+  box.appendChild(el('p','sub','Your Job Card is ready with the same scope and price range.'+(note?' Your note: '+note:'')));
+  var bt=el('div','btns');
+  var a=el('button','btn ghost','Continue');a.type='button';a.addEventListener('click',function(){$('#ov-remind').classList.remove('on');startInput(S.rmFor.sample)});
+  var b=el('button','btn ghost','Skip');b.type='button';b.addEventListener('click',function(){$('#ov-remind').classList.remove('on');toast('Skipped. Nothing else is sent.')});
+  bt.appendChild(a);bt.appendChild(b);box.appendChild(bt);
+  box.appendChild(el('p','sub','No streaks, no rewards. Skipping is as easy as continuing.'));
+  out.appendChild(box);
+});
+
+/* ---------- Toast ---------- */
+var tt=null;
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on')},2400)}
+
+show('home');
+})();
+</script>
+</body>
+</html>

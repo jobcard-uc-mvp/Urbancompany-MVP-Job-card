@@ -12,6 +12,8 @@ A customer describes a home-service job in their own words ("two ACs making a no
 - **See it:** a card with the exact job, one price, what is included, what is not, and the time it takes.
 - **Share it:** the card can be shared with a family member to agree on the job.
 - **Book it:** the card is what the customer carries into booking. This prototype never books or contacts anyone.
+- **Build a package:** on the Job Card text screen the customer can also pick standard services from AC, cleaning and salon and add them into one package.
+- **Support icons:** call and chat icons on the Job Card page and the booking confirmation page. They are simulated and only explain what the real app would do. No call or message is made.
 
 Three job types are covered: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).
 

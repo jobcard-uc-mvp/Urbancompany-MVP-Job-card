@@ -360,6 +360,16 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
 .empty p{color:var(--muted)}
 .toast{position:absolute;left:16px;right:16px;bottom:78px;background:#17171c;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;z-index:12;display:none}
 .toast.on{display:block}
+.sup{display:flex;gap:8px}
+.supbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--purple);display:grid;place-items:center;padding:0}
+.supbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.suprow{display:flex;justify-content:flex-end;padding:10px 14px 0}
+.suplay{position:absolute;inset:0;background:rgba(23,23,28,.45);display:none;align-items:flex-end;z-index:20}
+.suplay.on{display:flex}
+.suplay .in{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:20px 18px 22px}
+.suplay .in h3{margin:0 0 6px;font-size:17px}
+.suplay .in p{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.pkwrap{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 
 /* Feel-good buttons */
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
@@ -510,6 +520,16 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <div class="status" id="ai-status">Checking if AI is available here...</div>
       <p class="sub" style="margin-bottom:8px">Or start from an example</p>
       <div class="chips" id="examples"></div>
+      <div class="pkwrap">
+        <button class="link" type="button" id="pk-open" aria-expanded="false">Or build a package yourself</button>
+        <div id="pk-panel" style="display:none;margin-top:10px">
+          <p class="sub" style="margin-bottom:10px">Pick the services you want. We add them up into one package.</p>
+          <div class="chips" id="pk-cats" style="margin-bottom:12px"></div>
+          <div id="pk-list"></div>
+          <div class="sumline" style="padding:6px 0"><span id="pk-count"></span><b id="pk-total"></b></div>
+          <button class="btn" type="button" id="pk-go" disabled>Continue with this package</button>
+        </div>
+      </div>
     </div>
     <div class="fbar"><button class="btn" type="button" id="go-q" disabled>Continue</button></div>
   </section>
@@ -540,6 +560,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     <div class="appbar">
       <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
       <h2>Your Job Card</h2>
+      <span class="sup"><button class="supbtn" type="button" data-sup="call" aria-label="Call customer support"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button class="supbtn" type="button" data-sup="chat" aria-label="Chat with customer support"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button></span>
     </div>
     <p class="lead" id="c-lead"></p>
     <div class="card">
@@ -673,7 +694,8 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
   </section>
 
   <section class="screen" id="s-done" aria-label="Booking complete">
-    <div class="pad" style="padding-top:36px;text-align:center">
+    <div class="suprow"><span class="sup"><button class="supbtn" type="button" data-sup="call" aria-label="Call customer support"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button class="supbtn" type="button" data-sup="chat" aria-label="Chat with customer support"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button></span></div>
+    <div class="pad" style="padding-top:8px;text-align:center">
       <div class="big"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></div>
       <p class="h3">Booking confirmed (simulated)</p>
       <p class="sub" id="dn-when"></p>
@@ -728,6 +750,9 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     </div>
   </div>
 
+  <div class="suplay" id="sup-sheet" role="dialog" aria-modal="true" aria-labelledby="sup-t">
+    <div class="in"><h3 id="sup-t"></h3><p id="sup-p"></p><button class="btn" type="button" id="sup-close">Got it</button></div>
+  </div>
   <div class="toast" id="toast" role="status"></div>
 </div>
 </main>
@@ -1264,6 +1289,7 @@ function startInput(text,adding){
   if(!adding)S.cart=[];
   S.photo=null;S.ans={};S.cat=null;
   jt.value=text||'';goQ.disabled=jt.value.trim().length<3;
+  if(typeof pkReset==='function')pkReset();
   if(S.stack[S.stack.length-1]!=='input')S.stack.push('input');
   show('input');
 }
@@ -2059,6 +2085,42 @@ $('#add-yes').addEventListener('click',function(){addOpen=true;renderAdd()});
 $('#add-no').addEventListener('click',function(){toSlot()});
 $('#add-desc').addEventListener('click',function(){startInput('',true)});
 $('#go-slot').addEventListener('click',function(){toSlot()});
+
+/* ---------- Build a package from the Job Card text window ---------- */
+var pkSel=[],pkCat='ac';
+function pkReset(){pkSel=[];pkCat='ac';var pn=$('#pk-panel');if(pn){pn.style.display='none';$('#pk-open').setAttribute('aria-expanded','false');renderPk()}}
+function renderPk(){
+  var cats=$('#pk-cats');clear(cats);
+  Object.keys(CATLBL).forEach(function(k){var b=el('button','chip'+(k===pkCat?' on':''),CATLBL[k]);b.type='button';b.addEventListener('click',function(){pkCat=k;renderPk()});cats.appendChild(b)});
+  var lst=$('#pk-list');clear(lst);
+  (ADDON[pkCat]||[]).forEach(function(o){
+    var qc=quickCard(pkCat,o);var inSel=pkSel.some(function(c){return c.id===qc.id});
+    var r=el('div','addrow');var m=el('div','m');m.appendChild(el('b',null,o.t));m.appendChild(el('small',null,rangeText(qc)+', '+o.time));r.appendChild(m);
+    var b=el('button','addbtn'+(inSel?' on':''),inSel?'Added':'Add');b.type='button';b.setAttribute('aria-pressed',inSel?'true':'false');
+    b.addEventListener('click',function(){if(inSel){pkSel=pkSel.filter(function(c){return c.id!==qc.id})}else{pkSel.push(qc)}renderPk()});
+    r.appendChild(b);lst.appendChild(r);
+  });
+  var lo=0,hi=0;pkSel.forEach(function(c){lo+=c.low;hi+=c.high});
+  $('#pk-count').textContent=pkSel.length?pkSel.length+' service'+(pkSel.length>1?'s':'')+' in your package':'No services picked yet';
+  $('#pk-total').textContent=pkSel.length?rg(lo,hi):'';
+  $('#pk-go').disabled=!pkSel.length;
+}
+$('#pk-open').addEventListener('click',function(){var pn=$('#pk-panel');var open=pn.style.display==='none';pn.style.display=open?'block':'none';this.setAttribute('aria-expanded',open?'true':'false');if(open){renderPk();pn.scrollIntoView({block:'nearest'})}});
+$('#pk-go').addEventListener('click',function(){
+  if(!pkSel.length)return;
+  pkSel.forEach(function(c){if(!S.cart.some(function(x){return x.id===c.id}))S.cart.push(c)});
+  S.slot=null;renderAdd(true);go('add');
+});
+
+/* ---------- Customer support icons (simulated) ---------- */
+$$('[data-sup]').forEach(function(b){b.addEventListener('click',function(){
+  var call=b.dataset.sup==='call';
+  $('#sup-t').textContent=call?'Call customer support':'Chat with customer support';
+  $('#sup-p').textContent=(call?'In the UC app this connects you to a support agent by phone.':'In the UC app this opens a chat with a support agent.')+' Not connected in this prototype. No call or message is made.';
+  $('#sup-sheet').classList.add('on');$('#sup-close').focus();
+})});
+$('#sup-close').addEventListener('click',function(){$('#sup-sheet').classList.remove('on')});
+$('#sup-sheet').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')});
 
 /* ---------- Time slots ---------- */
 var SLOTS=['8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];

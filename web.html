@@ -8,7 +8,7 @@
   function sample(prompt){
     if(++calls>25)return Promise.reject(new Error('session limit'));
     var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},20000);
-    return fetch('https://holy-sky-1eaa.avdheshgupta15.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:String(prompt).slice(0,9000)}),signal:ctl.signal})
+    return fetch('https://holy-sky-1eaa.jobcard-uc-mvp.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:String(prompt).slice(0,9000)}),signal:ctl.signal})
       .then(function(r){clearTimeout(t);return r.json().then(function(d){if(!r.ok||d.error||!d.text)throw new Error(d.error||('HTTP '+r.status));return {text:d.text}})})
       .catch(function(e){clearTimeout(t);throw e});
   }

@@ -4,7 +4,7 @@ Run:  python build_web.py [path/to/mvp/index.html]
 import sys, pathlib
 src = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "../mvp/index.html")
 out = pathlib.Path(__file__).parent / "web.html"
-WORKER = "https://holy-sky-1eaa.avdheshgupta15.workers.dev/"
+WORKER = "https://holy-sky-1eaa.jobcard-uc-mvp.workers.dev/"
 BRIDGE = """<script>
 /* Web bridge: the page asks a small proxy (Cloudflare Worker) to call Groq. The API key never reaches the browser. */
 (function(){

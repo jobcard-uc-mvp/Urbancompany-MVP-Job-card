@@ -1,6 +1,6 @@
 # Job Card (AI assistant): concept MVP for Urban Company repeat bookings
 
-**Live app (open this):** https://avdheshgupta15.github.io/Urbancompany-MVP-Job-card/web.html
+**Live app (open this):** https://jobcard-uc-mvp.github.io/Urbancompany-MVP-Job-card/web.html
 
 A concept prototype for a product case study on repeat bookings within 90 days (R90). It is **not** the Urban Company app and is not affiliated with it. Nothing is booked, paid, messaged or stored.
 

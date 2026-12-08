@@ -1621,10 +1621,10 @@ function renderQs(){
       g.appendChild(ip);
       var rg=RANGE[S.ans.bhk];
       var h1=el('small',null,rg?S.ans.bhk+' is usually '+rg[0].toLocaleString('en-IN')+' to '+rg[1].toLocaleString('en-IN')+' sq ft carpet area.':'Pick the home size above to see the usual carpet area. You can enter 200 to 10,000 sq ft.');
-      var h2=el('small',null,'Above the usual range for your home size, the price goes up by ₹'+EXTRA[0]+' to ₹'+EXTRA[1]+' per extra sq ft.');
+      var h2=el('small',null,'Above the usual range for your home size, the price goes up by ₹'+EXTRA[0]+' to ₹'+EXTRA[1]+' per extra sq ft (our assumption, not Urban Company pricing).');
       var h3=el('small','extra');h3.setAttribute('aria-live','polite');
       function upd(){var v=parseInt(ip.value,10);h3.textContent='';h3.style.display='none';
-        if(rg&&v>rg[1]&&v<=10000){var ex=v-rg[1];h3.style.display='block';h3.textContent=ex.toLocaleString('en-IN')+' sq ft above the usual range: about +'+inr(ex*EXTRA[0])+' to +'+inr(ex*EXTRA[1])+' added to the price.'}}
+        if(rg&&v>rg[1]&&v<=10000){var ex=v-rg[1];h3.style.display='block';h3.textContent=ex.toLocaleString('en-IN')+' sq ft above the usual range: about +'+inr(ex*EXTRA[0])+' to +'+inr(ex*EXTRA[1])+' added to the price (assumed rate).'}}
       ip.addEventListener('input',upd);upd();
       g.appendChild(h1);g.appendChild(h2);g.appendChild(h3);qlist.appendChild(g);return;
     }
@@ -1767,7 +1767,7 @@ function buildCardRaw(){
     var xo=extrasOf(a);lo+=xo.lo;hi+=xo.hi;
     var hh=Math.max(3,Math.min(12,Math.round(area/230)))+Math.ceil(xo.mn/60);var hrs=hh+' to '+(hh+1)+' hours';
     var chk2=[];
-    if(exs)chk2.push('Your area is '+exs.toLocaleString('en-IN')+' sq ft above the usual '+a.bhk+' range ('+rgn[0].toLocaleString('en-IN')+' to '+rgn[1].toLocaleString('en-IN')+'). The extra is added at ₹'+EXTRA[0]+' to ₹'+EXTRA[1]+' per sq ft. Please check the area.');
+    if(exs)chk2.push('Your area is '+exs.toLocaleString('en-IN')+' sq ft above the usual '+a.bhk+' range ('+rgn[0].toLocaleString('en-IN')+' to '+rgn[1].toLocaleString('en-IN')+'). The extra is added at an assumed ₹'+EXTRA[0]+' to ₹'+EXTRA[1]+' per sq ft (our assumption, not Urban Company pricing). Please check the area.');
     else if(rgn&&area<rgn[0])chk2.push(a.bhk+' is usually '+rgn[0].toLocaleString('en-IN')+' to '+rgn[1].toLocaleString('en-IN')+' sq ft. Please check the area you entered ('+area+').');
     if(!S.photo)chk2.push('No photo added. A photo of the kitchen or bathroom helps.');
     chk2.push('Confirm the condition: '+a.cond.toLowerCase()+' dirt.');

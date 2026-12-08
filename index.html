@@ -391,6 +391,16 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
 #dn-pros .profix b{font-size:13px}#dn-pros .profix small{font-size:12px}
 #dn-pros .profix .btn{height:38px;min-height:38px;font-size:14px;margin-top:6px}
 #dn-pros .reply:empty{display:none}
+.fbk{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;text-align:left}
+.fbk b{font-size:12.5px;display:block;line-height:1.35}
+.fbrow{display:flex;gap:8px;margin-top:4px}
+.fbrow .chip{flex:1;padding:4px 8px;font-size:12px}
+#s-done #dn-pros{margin-top:8px!important}
+#s-done .sumline{padding:3px 0!important}
+#s-done .note{padding:6px 10px!important}
+#s-done .profix{padding:8px 10px!important}
+#s-done #dn-pros .h3{margin:0 0 4px}
+.fbk p{margin:6px 0 0;color:var(--ok);font-size:12px}
 #dn-start{position:sticky;bottom:8px;margin-top:8px;height:44px;min-height:44px}
 
 .sup{display:flex;gap:8px}
@@ -494,7 +504,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
   <div class="legend">
     <div><span class="tag live">Live</span><span>Reading your message, the follow-up questions and the Job Card.</span></div>
     <div><span class="tag sim">Simulated</span><span>Price ranges, sample professionals and past bookings.</span></div>
-    <div><span class="tag prev">Preview</span><span>The reminder and next-time note (Phase 2).</span></div>
+    <div><span class="tag prev">Preview</span><span>The reminder and next-time note (Phase 2), and the after-job question.</span></div>
   </div>
 </aside>
 
@@ -735,7 +745,8 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     </div>
     <div class="pad" style="padding-top:0">
       <div id="dn-lines"></div>
-      <div class="note" style="margin-top:12px"><b>This is the end of the prototype.</b> Nothing was booked, no message was sent and no data was stored. In the real app, the booking would be created here.</div>
+      <div class="note" style="margin-top:12px"><b>This is the end of the prototype.</b> Nothing was booked, sent or stored. The real app would create the booking here.</div>
+      <div class="fbk" id="dn-fbk"><b>After the job: was everything on this card needed? <span class="tag prev">Preview</span></b><div class="fbrow"><button type="button" class="chip" data-fb="yes">Yes, all needed</button><button type="button" class="chip" data-fb="extra">Some were extra</button></div><p id="fb-out" hidden></p></div>
       <div id="dn-pros" style="margin-top:14px"></div>
       <button class="btn" type="button" id="dn-start">Start over</button>
     </div>
@@ -2264,12 +2275,13 @@ function renderReview(){
 }
 $('#addr-new').addEventListener('input',function(){$('#book-now').disabled=!addrOk()});
 $('#book-now').addEventListener('click',function(){
+  fbReset();
   var t=totals(),a=addrText();
   $('#dn-when').textContent=S.cart.length>1?S.cart.length+' services, each with its own time':fmtSlot(S.cart[0].slot);
   var l=$('#dn-lines');clear(l);
   S.cart.forEach(function(c){var r=el('div','sumline');r.appendChild(el('span','lbl',c.title));r.appendChild(priceCell(c));l.appendChild(r);
-    var s2=el('div','sub',fmtSlot(c.slot));s2.style.cssText='margin:-2px 0 6px;font-size:13px';l.appendChild(s2)});
-  var r1=el('div','sumline');r1.appendChild(el('span',null,'Address'));var ad=el('span',null,a);ad.style.cssText='max-width:210px';r1.appendChild(ad);l.appendChild(r1);
+    if(S.cart.length>1){var s2=el('div','sub',fmtSlot(c.slot));s2.style.cssText='margin:-2px 0 6px;font-size:13px';l.appendChild(s2)}});
+  var r1=el('div','sumline');r1.appendChild(el('span',null,'Address'));var ad=el('span',null,a);ad.style.cssText='max-width:250px';r1.appendChild(ad);l.appendChild(r1);
   var r2=el('div','sumline tot');r2.appendChild(el('span',null,'Total (range)'));r2.appendChild(el('span',null,rg(t.lo,t.hi)));l.appendChild(r2);
   var pb=$('#dn-pros');clear(pb);
   pb.appendChild(el('p','h3','Your professional'+(S.cart.length>1?'s':'')));
@@ -2292,6 +2304,12 @@ $('#book-now').addEventListener('click',function(){
   });
   go('done');
 });
+function fbReset(){$$('#dn-fbk .chip').forEach(function(b){b.classList.remove('on')});var o=$('#fb-out');o.hidden=true;o.textContent=''}
+$$('#dn-fbk .chip').forEach(function(b){b.addEventListener('click',function(){
+  $$('#dn-fbk .chip').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
+  var o=$('#fb-out');o.hidden=false;
+  o.textContent=b.getAttribute('data-fb')==='yes'?'Thanks. Preview only, nothing is sent or stored.':'Thanks. In the real app, extras would be flagged for review. Preview only, nothing is sent or stored.';
+})});
 $('#dn-start').addEventListener('click',function(){S.cart=[];S.slot=null;editing=-1;S.stack=['home'];jt.value='';show('home')});
 
 /* ---------- Bookings and the Phase 2 reminder preview ---------- */

@@ -1323,8 +1323,8 @@ var SVL={Woman:['Facial','Waxing','Threading','Manicure','Pedicure','Full body m
 function parseLocal(t){
   var s=t.toLowerCase(),r={cat:null,f:{}},m;
   if(/\b(ac|a\/c|acs|air ?con\w*|split|compressor)\b/.test(s))r.cat='ac';
-  else if(/(salon|\bhair|facial|wax|massage|manicure|pedicure|spa\b|beauty|grooming|shave|beard|keratin|detan|bleach|threading|cleanup|clean up|bridal|wedding|reflexology|therapy|stretch|blow.?dry|hair ?cut|\bmani|\bpedi\b|swedish|\bthai\b|abhyanga|balinese|deep tissue|hot stone|scrub|post.?natal|elder)/.test(s))r.cat='salon';
-  else if(/(deep clean|full home|house clean|home clean|bhk|sofa|bathroom|kitchen|cleaning|toilet|washroom|fridge|refrigerator|washing machine|microwave|chimney|appliance|carpet|mattress|dining table|ottoman|recliner|lounge chair|study table|\botg\b|air fryer)/.test(s))r.cat='clean';
+  else if(/(salon|\bhair|facial|wax|massage|manicure|pedicure|spa\b|beauty|grooming|shave|beard|keratin|detan|bleach|threading|cleanup|clean up|bridal|wedding|reflexology|therapy|stretch|blow.?dry|hair ?cut|\bmani|\bpedi\b|swedish|\bthai\b|abhyanga|balinese|deep tissue|hot stone|scrub|post.?natal|elder|mehendi|mehndi|body polish)/.test(s))r.cat='salon';
+  else if(/(deep clean|full home|house clean|home clean|bhk|sofa|bathroom|kitchen|cleaning|toilet|washroom|fridge|refrigerator|washing machine|microwave|chimney|appliance|carpet|mattress|dining table|ottoman|recliner|lounge chair|study table|\botg\b|air fryer|ceiling fan|exhaust fan|washbasin|wash basin|glass partition|mirror clean|gas stove|kitchen sink)/.test(s))r.cat='clean';
   if(!r.cat&&/\b(men|man|male|woman|women|wife|husband|girl|boy|him|her|she|he|brother|sister|mother|father|dad|mom)\b/.test(s)){
     var allN=groupNames(MSAL.Royale).concat(groupNames(MSAL.Prime),groupNames(MSPA.Royale),groupNames(MSPA.Prime),groupNames(SPAM.Luxe),groupNames(SPAM.Prime),groupNames(HAIR),tblNames(LSUB),tblNames(PSUB));
     if(allN.some(function(n){return textHas(t,n)}))r.cat='salon';
@@ -1379,7 +1379,7 @@ function parseLocal(t){
     if(r.f.job==='Appliances'){if(/(fridge|refrigerator)/.test(s)){ap.push('Fridge');var fz=/side.?by.?side/.test(s)?'Side by side':/double/.test(s)?'Double door':/single/.test(s)?'Single door':null;if(fz)r.f.ftype=fz}if(/microwave/.test(s))ap.push('Microwave');if(/\botg\b/.test(s))ap.push('OTG');if(/air fryer/.test(s))ap.push('Air fryer');if(ap.length)r.f.apps=ap}
     if(r.f.job==='Kitchen'&&r.f.kjob==='Fridge cleaning'){var fz2=/side.?by.?side/.test(s)?'Side by side':/double/.test(s)?'Double door':/single/.test(s)?'Single door':null;if(fz2)r.f.ftype=fz2}
     if(r.f.job==='Kitchen'&&r.f.kjob==='Kitchen cleaning'){if(/(interior|inside|exterior and)/.test(s))r.f.kopt='Cabinet exterior and interior';else if(/(exterior|outside)/.test(s))r.f.kopt='Cabinet exterior only'}
-    if(r.f.job==='Mini services'){var mn=[];if(/ceiling fan/.test(s)&&!/cobweb/.test(s))mn.push('Ceiling fan cleaning');Object.keys(MINI_T).forEach(function(k){var key=k.toLowerCase().replace(/ \(up to 1 room\)/,'').replace('ceiling & fan cobweb dusting','cobweb');if(s.indexOf(key.split(' cleaning')[0])>-1&&mn.indexOf(k)<0)mn.push(k)});if(mn.length)r.f.mini=mn;var fm=s.match(/(\d|one|two|three|four|five|six)\s*(?:ceiling\s*)?fans?/);if(fm){var fnn=W[fm[1]]||parseInt(fm[1],10);if(fnn>=1&&fnn<=6)r.f.nfan=String(fnn)}}
+    if(r.f.job==='Mini services'){var mn=[];if(/ceiling fan/.test(s)&&!/cobweb/.test(s))mn.push('Ceiling fan cleaning');Object.keys(MINI_T).forEach(function(k){var key=k.toLowerCase().replace(/ \(up to 1 room\)/,'').replace('ceiling & fan cobweb dusting','cobweb').replace('bathroom exhaust fan','exhaust fan');if(s.indexOf(key.split(' cleaning')[0])>-1&&mn.indexOf(k)<0)mn.push(k)});if(mn.length)r.f.mini=mn;var fm=s.match(/(\d|one|two|three|four|five|six)\s*(?:ceiling\s*)?fans?/);if(fm){var fnn=W[fm[1]]||parseInt(fm[1],10);if(fnn>=1&&fnn<=6)r.f.nfan=String(fnn)}}
     m=s.match(/(\d|one|two|three|four|five|six)\s*(?:bathrooms?|toilets?|washrooms?)/);if(m){var nb=W[m[1]]||parseInt(m[1],10);if(nb>=1&&nb<=6)r.f.nb=String(nb)}
     m=s.match(/([1-5])\s*-?\s*bhk/);if(m)r.f.bhk=m[1]+' BHK';
     m=s.match(/(\d[\d,]{2,5})\s*(?:sq\.?\s*ft|sqft|square\s*feet|sq\s*feet)/);if(m){var ar=parseInt(m[1].replace(/,/g,''),10);if(ar>=200&&ar<=10000)r.f.area=String(ar)}
@@ -1526,7 +1526,7 @@ function lev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1||a.leng
     if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}
   return d+(a.length-i)+(b.length-j)<=1}
 function textHas(text,name){var tw=nrm(text).split(' ').map(syn),nt=toks(name);if(!nt.length)return false;
-  var lt=String(text).toLowerCase();if(/\b(husband|him|he|brother|father|dad|son|man|male|guy)\b/.test(lt))tw.push('men');if(/\b(wife|her|she|sister|mother|mom|daughter|lady|ladies|girl|female)\b/.test(lt))tw.push('women');
+  var lt=String(text).toLowerCase();if(/\b(husband|him|he|brother|father|dad|son|man|male|guy)\b/.test(lt))tw.push('men');if(/\b(wife|her|she|sister|mother|mom|daughter|lady|ladies|girl|female)\b/.test(lt)&&!/(mom|mother)\s*(&|and)\s*daughter/.test(lt))tw.push('women');
   return nt.every(function(t){return tw.some(function(w){return w===t||lev1(w,t)})});}
 function wantHit(name){
   var w=S.want||[];if(w.length)return w.indexOf(nrm(name))>-1;

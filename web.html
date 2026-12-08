@@ -484,7 +484,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <h2>Job Card</h2>
     </div>
     <div class="pad">
-      <div class="aihero"><div class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></div><div><b>Job Card assistant</b><span>Tell me the job. I work out the scope and a price range, and flag what you should confirm.</span></div></div>
+      <div class="aihero"><div class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></div><div><b>Job Card (AI assistant)</b><span>Tell me the job. I work out the scope and a price range, and flag what you should confirm.</span></div></div>
       <p class="h3">What can we help you with?</p>
       <p class="sub" style="margin-bottom:12px">Describe the job in your own words. This prototype works for three services: AC service, home cleaning and salon at home.</p>
       <div class="inwrap"><textarea class="job-in" id="job-text" placeholder="Type, or tap the mic and speak. Example: two ACs making a noise" aria-label="Describe your job"></textarea><button class="mic" type="button" id="mic" aria-label="Speak your need" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
@@ -1826,7 +1826,7 @@ function fillList(id,items,kind){
 }
 function renderCard(){
   var c=S.card;
-  $('#c-by').textContent=usedAI?'Job Card assistant (AI)':'Job Card assistant';
+  $('#c-by').textContent='Job Card (AI assistant)';
   $('#c-cert').textContent='Certainty: '+(c.tag==='Fixed'?'High':c.tag==='Estimate'?'Medium':'Visit needed');
   fillList('#c-why',c.why,'in');fillList('#c-check',c.chk,'out');var pm=$('#c-prom');clear(pm);pm.appendChild(promBlock(false,isAcCard(c)));
   $('#c-photo-blk').style.display=S.photo?'block':'none';if(S.photo)$('#c-photo').src=S.photo;

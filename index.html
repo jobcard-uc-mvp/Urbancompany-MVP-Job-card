@@ -1640,7 +1640,7 @@ function complete(){
 }
 
 /* ---------- Menu matching: AI picks exact menu names, code turns them into answers ---------- */
-var STOPW=['and','the','for','with','mins','min'],DROPW=['sublime','styling','styl','therapy','style'];
+var STOPW=['and','the','for','with','mins','min'],DROPW=['sublime','styling','styl','therapy','style','file'];
 function nrm(x){return String(x||'').toLowerCase().replace(/hair[\s-]+cut/g,'haircut').replace(/blow[\s-]*dry/g,'blowdry').replace(/[^a-z0-9]+/g,' ').trim()}
 function stem(w){if(w.length>5&&/ing$/.test(w)){var b=w.slice(0,-3);if(/([b-df-hj-np-tv-z])\1$/.test(b)&&!/(ll|ss)$/.test(b))b=b.slice(0,-1);return b}if(w.length>4&&/[^s]s$/.test(w))return w.slice(0,-1);return w}
 var SYN={colour:'color',boys:'boy',womn:'women',colouring:'color',coloring:'color',bridal:'wedding',pedi:'pedicure',mani:'manicure'};
@@ -1673,7 +1673,18 @@ function catalogFor(a){
   return o.join('\n');
 }
 function addTo(a,k,v){var l=(a[k]||[]).slice();if(l.indexOf(v)<0)l.push(v);a[k]=l}
-function pruneHits(hit){var ts=hit.map(function(it){return toks(it.n)});
+var QUAL={feet:['feet','foot','leg','legs','pedicure'],hands:['hand','hands','arm','arms','manicure']};
+function qualFilter(hit){
+  if((S.want||[]).length||!S.wantText)return hit;
+  var tx=' '+nrm(S.wantText)+' ',keyOf=function(it){return toks(it.n).join(' ')};
+  var by={};hit.forEach(function(it){var m=String(it.n).match(/\(([^)]*)\)/);if(!m)return;var k=keyOf(it);(by[k]=by[k]||[]).push({it:it,q:m[1].toLowerCase()})});
+  var drop=[];
+  Object.keys(by).forEach(function(k){var g=by[k];if(g.length<2)return;
+    var keep=g.filter(function(x){var w=QUAL[x.q];return w&&w.some(function(t){return tx.indexOf(' '+t+' ')>-1})});
+    g.forEach(function(x){if(keep.indexOf(x)<0)drop.push(x.it)})});
+  return hit.filter(function(it){return drop.indexOf(it)<0});
+}
+function pruneHits(hit){hit=qualFilter(hit);var ts=hit.map(function(it){return toks(it.n)});
   return hit.filter(function(it,i){return !hit.some(function(o,j){return j!==i&&ts[j].length>ts[i].length&&ts[i].every(function(t){return ts[j].indexOf(t)>-1})})})}
 var GEN=['book','want','need','salon','spa','royale','prime','luxe','royal','home','please','service','treatment','package','men','women','man','woman','husband','wife','him','her','massage','therapy'];
 function catFallback(a,groups,catKey){if((a[catKey]||[]).length)return;

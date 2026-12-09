@@ -71,6 +71,11 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .chip .cpr+.pbtn,.chip .pbtn+.ibtn{margin-left:8px}
 .ibtn.pbtn{font:700 12px/1 Inter,system-ui,sans-serif;font-style:normal}
 .pbrk .pbl{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:4px;font-size:13px}.pbrk .pbl li{display:flex;justify-content:space-between;gap:12px}.pbrk .pbl .ip{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.chip .cpw{margin-left:auto;display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px;padding-left:8px}
+.chip .cpw .cpr{margin:0;padding:0}
+.chip .cpw+.ibtn{margin-left:10px}
+.chip .cpw .ibtn.pbtn{margin:0}
 </style>
 <style>
 /* Phone shell */
@@ -1645,7 +1650,7 @@ function acBlock(u,i,n){
     opts.forEach(function(o){var on=u[key]===o;var b=el('button','chip'+(on?' on':''),o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
       var ainf=key==='issue'?acInfo(o):null,akey='ac|'+o;
       var abrk=ainf?acBreak(o,u):null,abkey='b|'+akey;
-      if(ainf){var apx=acChipPrice(o,u);if(apx)b.appendChild(el('span','cpr',apx));if(abrk)b.appendChild(pBtn(!!INFO_OPEN[abkey],function(){INFO_OPEN[abkey]=!INFO_OPEN[abkey];renderQs()}));b.appendChild(iBtn(!!INFO_OPEN[akey],function(){INFO_OPEN[akey]=!INFO_OPEN[akey];renderQs()}))}
+      if(ainf){var apx=acChipPrice(o,u);if(abrk){var aw=el('span','cpw');if(apx)aw.appendChild(el('span','cpr',apx));aw.appendChild(pBtn(!!INFO_OPEN[abkey],function(){INFO_OPEN[abkey]=!INFO_OPEN[abkey];renderQs()}));b.appendChild(aw)}else if(apx)b.appendChild(el('span','cpr',apx));b.appendChild(iBtn(!!INFO_OPEN[akey],function(){INFO_OPEN[akey]=!INFO_OPEN[akey];renderQs()}))}
       b.addEventListener('click',function(){u[key]=(key==='brand'&&on)?'':o;renderQs()});ch.appendChild(b);
       if(abrk&&INFO_OPEN[abkey])ch.appendChild(pPanel(abrk));
       if(ainf&&INFO_OPEN[akey])ch.appendChild(iPanel(ainf,null))});
@@ -2142,7 +2147,7 @@ function renderQs(){
       var b=el('button','chip'+(on?' on':''),q.k==='who'?whoLbl(o):o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
       var cinf=chipInfo(q,o),ckey=q.k+'|'+o;
       var cbrk=cinf?chipBreak(q,o):null,bkey='b|'+ckey;
-      if(cinf){var cpx=chipPrice(q,o);if(cpx)b.appendChild(el('span','cpr',cpx));if(cbrk)b.appendChild(pBtn(!!INFO_OPEN[bkey],function(){INFO_OPEN[bkey]=!INFO_OPEN[bkey];renderQs()}));b.appendChild(iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()}))}
+      if(cinf){var cpx=chipPrice(q,o);if(cbrk){var cw=el('span','cpw');if(cpx)cw.appendChild(el('span','cpr',cpx));cw.appendChild(pBtn(!!INFO_OPEN[bkey],function(){INFO_OPEN[bkey]=!INFO_OPEN[bkey];renderQs()}));b.appendChild(cw)}else if(cpx)b.appendChild(el('span','cpr',cpx));b.appendChild(iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()}))}
       b.addEventListener('click',function(){pickOpt(q,o);renderQs()});
       ch.appendChild(b);
       if(cbrk&&INFO_OPEN[bkey])ch.appendChild(pPanel(cbrk));

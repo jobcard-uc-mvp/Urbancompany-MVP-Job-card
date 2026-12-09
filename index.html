@@ -307,7 +307,7 @@ textarea::selection,input::selection{background:#D9CCFA;color:var(--ink);-webkit
 .bubble{background:var(--soft);border-radius:4px 16px 16px 16px;padding:12px 14px;font-size:15px;margin-bottom:14px;display:flex;gap:10px}
 .bubble .spark{flex:0 0 28px;height:28px;border-radius:9px}.bubble .spark svg{width:16px;height:16px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
-.cartrow{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.citems{order:3;flex-basis:100%;list-style:none;margin:2px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:grid;gap:5px;font-size:13px;color:#454545}.citems li{display:flex;justify-content:space-between;gap:12px}.citems .ip{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.cartrow{flex-wrap:wrap;display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .cartrow .m{flex:1}.cartrow b{display:block;font-size:14px}.cartrow small{color:var(--muted)}
 .xbtn{border:0;background:none;color:var(--purple);font-weight:600;font-size:13px;padding:2px 4px}
 .addrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -688,6 +688,21 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     </div>
   </section>
 
+  <section class="screen flex" id="s-pkg" aria-label="Your package Job Card">
+    <div class="appbar">
+      <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2>Your Job Card</h2>
+    </div>
+    <div class="pad">
+      <p class="sub" style="margin-bottom:12px">All the services in your booking, in one Job Card.</p>
+      <div id="pk-card"></div>
+    </div>
+    <div class="fbar col">
+      <button class="btn ghost" type="button" id="pk-share2">Share with my circle</button>
+      <button class="btn" type="button" id="pk-back">Back to booking</button>
+    </div>
+  </section>
+
   <section class="screen flex" id="s-friend" aria-label="Friend's view">
     <div class="appbar">
       <button class="back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
@@ -726,6 +741,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       </div>
     </div>
     <div class="fbar col">
+      <div class="two" id="add-pk" style="display:none"><button class="btn ghost small" type="button" id="pk-view">View Job Card</button><button class="btn ghost small" type="button" id="pk-share">Share</button></div>
       <div class="sumline" style="padding:0"><span id="add-count"></span><b id="add-total"></b></div>
       <button class="btn" type="button" id="go-slot">Choose a time slot</button>
     </div>
@@ -1294,7 +1310,7 @@ var BOOKINGS=[
 /* ---------- State and navigation ---------- */
 var S={cart:[],adding:false,slot:null,watch:null,dsel:0,addr:0,stack:['home'],text:'',cat:null,ans:{},card:null,pro:'same',proPick:0,proCustom:'',photo:null,video:null,rmFor:null};
 var phone=$('#phone');
-var DEEP=['search','input','questions','think','card','share','friend','add','slot','review','done'];
+var DEEP=['search','input','questions','think','card','share','friend','pkg','add','slot','review','done'];
 function show(name){
   $$('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+name)});
   phone.classList.toggle('nobar',DEEP.indexOf(name)>-1);
@@ -2165,6 +2181,7 @@ function buildCardRaw(){
       if(!u.brand)chk.push((n>1?'Brand not given for AC '+(i+1)+'. ':'Brand not given. ')+'The professional may ask for it.');
     });
     if(fjN){low+=FJ[fjN];high+=FJ[fjN]}
+    var fSeen=0,ip=us.map(function(u){var tp=u.type==='Window'?'Window':'Split';if(u.issue==='Foam jet service')return inr(Math.round(FJ[fjN]/fjN));if(u.issue==='Installation')return inr(INSTP[tp]);if(u.issue==='Uninstallation')return inr(UNINP[tp]);if(u.issue==='Gas refill and check-up')return inr(GASP);return (fSeen++)?'Same visit':inr(fee)+' visit fee'});
     var fixedTot=low,mixed=vf&&fixedTot>0;
     if(vf){low+=fee;high+=fee}
     var tag=vf?'Inspect':'Fixed';
@@ -2191,7 +2208,7 @@ function buildCardRaw(){
     if(!S.photo&&!S.video)chk.push('No photo or video added. A photo or short video of the unit speeds up the visit.');
     chk.push('Confirm the number of units: '+n+'.');
     var inc=uni?incs:lines.concat(incs);
-    c={kicker:'AC service',title:title,sum:'',items:(uni?null:lines.slice()),low:low,high:high,tag:tag,note:note,inc:inc,exc:exc0,time:time,priceText:priceText,why:why,chk:chk,feeOnly:vf&&allInsp,mixed:mixed,fixedAmt:fixedTot,feeAmt:fee,fixedNote:fixedNote,inspNote:inspNote,minN:uni?3:Math.max(3,n),mins:Math.round((mins0[0]+mins0[1])/2)};
+    c={kicker:'AC service',title:title,sum:'',items:(uni?null:lines.slice()),iprice:(uni?null:ip),nsvc:n,low:low,high:high,tag:tag,note:note,inc:inc,exc:exc0,time:time,priceText:priceText,why:why,chk:chk,feeOnly:vf&&allInsp,mixed:mixed,fixedAmt:fixedTot,feeAmt:fee,fixedNote:fixedNote,inspNote:inspNote,minN:uni?3:Math.max(3,n),mins:Math.round((mins0[0]+mins0[1])/2)};
   }else if(S.cat==='clean'&&a.job&&a.job!=='Full home'){
     c=cleanOther(a);
   }else if(S.cat==='clean'){
@@ -2206,33 +2223,33 @@ function buildCardRaw(){
        inc:['Floors, windows and balconies','Kitchen and bathroom deep scrub','Dusting of fans, lights and shelves'].concat(xo.lines),exc:['Carpet shampoo','Items not selected above','Pest control'],time:'About '+hrs,priceText:rg(lo,hi)};
   }else{
     if(a.who==='Woman'&&a.wsec===WSECS[0]){
-      var wpk=waxPicks(a),spk=subPicks(a),sdone={};spk.forEach(function(x){sdone[x.svc]=1});(spk.done||[]).forEach(function(x){sdone[x]=1});var lp=LSAL[a.ltier].filter(function(x){return (a.lsv||[]).indexOf(x.n)>-1&&!(wpk.length&&x.n===WAXN&&a.ltier==='Luxe')&&!sdone[x.n]}),ll=0,lh=0,lm=0,lin=[];lp.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.n)});
-      spk.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.lbl)});
-      wpk.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.lbl)});
+      var wpk=waxPicks(a),spk=subPicks(a),sdone={};spk.forEach(function(x){sdone[x.svc]=1});(spk.done||[]).forEach(function(x){sdone[x]=1});var lp=LSAL[a.ltier].filter(function(x){return (a.lsv||[]).indexOf(x.n)>-1&&!(wpk.length&&x.n===WAXN&&a.ltier==='Luxe')&&!sdone[x.n]}),ll=0,lh=0,lm=0,lin=[],lip=[];lp.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.n);lip.push(rg(x.p[0],x.p[1]))});
+      spk.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.lbl);lip.push(rg(x.p[0],x.p[1]))});
+      wpk.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.lbl);lip.push(rg(x.p[0],x.p[1]))});
       c={kicker:'Salon for women, '+a.ltier,title:lin.length>1?'Salon '+a.ltier+', '+lin.length+' services':lin.join(' and '),sum:'',low:ll,high:lh,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
-         items:lin,inc:lin,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(lm),mins:lm,priceText:rg(ll,lh),
+         items:lin,iprice:lip,nsvc:lin.length,inc:lin,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(lm),mins:lm,priceText:rg(ll,lh),
          why:['Each service has its own fixed price, so I added up the ones you picked.',a.ltier==='Luxe'?'Luxe uses premium products and a more detailed service, so it is priced above Prime.':'Prime is the everyday range, priced below Luxe.'],chk:['Confirm the services: '+lin.join('; ')+'.','Product upgrades are not included.']};
       return c;
     }
     if(a.who==='Woman'&&(a.wsec===WSECS[2]||a.wsec===WSECS[1])){
-      var isSpa=a.wsec===WSECS[1],hp=isSpa?spaPicks(a):hairPicks(a),hl=0,hh2=0,hm=0,hin=[];hp.forEach(function(x){hl+=x.p[0];hh2+=x.p[1];hm+=x.p[2];hin.push(x.lbl)});
+      var isSpa=a.wsec===WSECS[1],hp=isSpa?spaPicks(a):hairPicks(a),hl=0,hh2=0,hm=0,hin=[],hip=[];hp.forEach(function(x){hl+=x.p[0];hh2+=x.p[1];hm+=x.p[2];hin.push(x.lbl);hip.push(rg(x.p[0],x.p[1]))});
       var nmz=isSpa?'Spa '+a.stier:'Hair studio';var ht=hp.length>1?nmz+', '+hp.length+' services':hin.join(' and ');
       c={kicker:isSpa?'Spa for women, '+a.stier:'Hair studio for women',title:ht,sum:'',low:hl,high:hh2,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
-         items:hin,inc:hin,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(hm),mins:hm,priceText:rg(hl,hh2),
+         items:hin,iprice:hip,nsvc:hin.length,inc:hin,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(hm),mins:hm,priceText:rg(hl,hh2),
          why:['Each service has its own fixed price, so I added up the ones you picked.','I only included the services and options you chose.'],chk:['Confirm the services: '+hin.join('; ')+'.','Colour shades are matched on the day. Product upgrades are not included.']};
       return c;
     }
     if(a.who==='Man'&&a.msec===MSECS[0]){
-      var mp=mPicks(a),ml=0,mh=0,mm2=0,min=[];mp.forEach(function(x){ml+=x.p[0];mh+=x.p[1];mm2+=x.p[2];min.push(x.lbl)});
+      var mp=mPicks(a),ml=0,mh=0,mm2=0,min=[],mip=[];mp.forEach(function(x){ml+=x.p[0];mh+=x.p[1];mm2+=x.p[2];min.push(x.lbl);mip.push(rg(x.p[0],x.p[1]))});
       c={kicker:'Salon for men, '+a.mtier,title:min.length>1?'Salon for men, '+a.mtier+', '+min.length+' services':min.join(' and '),sum:'',low:ml,high:mh,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
-         items:min,inc:min,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(mm2),mins:mm2,priceText:rg(ml,mh),
+         items:min,iprice:mip,nsvc:min.length,inc:min,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(mm2),mins:mm2,priceText:rg(ml,mh),
          why:['Each service has its own fixed price, so I added up the ones you picked.',a.mtier==='Royale'?'Royale uses premium products and a more detailed service, so it is priced above Prime.':'Prime is the everyday range, priced below Royale.'],chk:['Confirm the services: '+min.join('; ')+'.','Colour shades are matched on the day. Product upgrades are not included.']};
       return c;
     }
     if(a.who==='Man'&&a.msec===MSECS[1]){
-      var sp=mSpaPicks(a),sl=0,sh=0,sm2=0,sn=[];sp.forEach(function(x){sl+=x.p[0];sh+=x.p[1];sm2+=x.p[2];sn.push(x.lbl)});
+      var sp=mSpaPicks(a),sl=0,sh=0,sm2=0,sn=[],snp=[];sp.forEach(function(x){sl+=x.p[0];sh+=x.p[1];sm2+=x.p[2];sn.push(x.lbl);snp.push(rg(x.p[0],x.p[1]))});
       c={kicker:'Spa for men, '+a.mst,title:sn.length>1?'Spa for men, '+a.mst+', '+sn.length+' services':sn.join(' and '),sum:'',low:sl,high:sh,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
-         items:sn,inc:sn,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(sm2),mins:sm2,priceText:rg(sl,sh),
+         items:sn,iprice:snp,nsvc:sn.length,inc:sn,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(sm2),mins:sm2,priceText:rg(sl,sh),
          why:['Each service has its own fixed price, so I added up the ones you picked.',a.mst==='Royale'?'Royale uses premium oils and a more detailed therapy, so it is priced above Prime.':'Prime is the everyday range, priced below Royale.'],chk:['Confirm the services: '+sn.join('; ')+'.','Product upgrades are not included.']};
       return c;
     }
@@ -2240,7 +2257,7 @@ function buildCardRaw(){
     a.svc.forEach(function(s){lo2+=tbl[s][0];hi2+=tbl[s][1];mn+=tbl[s][2];inc2.push(SAL_IN[s])});
     c={kicker:a.who==='Woman'?(a.wsec||'Salon for women'):'Salon at home',title:a.svc.join(', ')+' for '+(a.who==='Woman'?'a woman':'a man'),sum:'',low:lo2,high:hi2,tag:'Fixed',
        note:'Each service has a fixed price. The price is for the options you picked.',
-       items:a.svc.slice(),inc:inc2,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(mn),priceText:rg(lo2,hi2),
+       items:a.svc.slice(),iprice:a.svc.map(function(x){return rg(tbl[x][0],tbl[x][1])}),nsvc:a.svc.length,inc:inc2,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(mn),priceText:rg(lo2,hi2),
        why:['Each service has its own set range, so I added them up and marked the total fixed.','I only included the services you named.'],chk:['Confirm who it is for: '+(a.who==='Woman'?'a woman':'a man')+'.','Product upgrades are not included.']};
   }
   return c;
@@ -2366,7 +2383,7 @@ function promBlock(mini,ac){
 function miniCard(c){
   var d=el('div','card');d.style.margin='0';
   var top=el('div','card-top');top.appendChild(el('div','kicker',c.kicker));top.appendChild(el('h3',null,c.title));
-  if(c.items&&c.items.length>1){var il=el('ul','items');c.items.forEach(function(t){il.appendChild(el('li',null,t))});top.appendChild(il)}d.appendChild(top);
+  if(c.items&&c.items.length>1){var il=el('ul','items');c.items.forEach(function(t,k){il.appendChild(el('li',null,t+(c.iprice&&c.iprice[k]?', '+c.iprice[k]:'')))});top.appendChild(il)}d.appendChild(top);
   var pr=el('div','price');var amt=el('span','amt',c.priceText);amt.style.fontSize='22px';pr.appendChild(amt);pr.appendChild(el('span','pill '+c.tag,tagLabel(c)));var tp=el('p',null,'Time: '+c.time);pr.appendChild(tp);d.appendChild(pr);
   var fd=el('details','blk fold');var sm=el('summary',null,'What is included and not included ');var xt=el('span','xtag','Example, not from the UC app');xt.title='Example wording written for this prototype. It is not taken from the Urban Company app.';sm.appendChild(xt);fd.appendChild(sm);
   [['Included',c.inc,'in'],['Not included',c.exc||[],'out']].forEach(function(g){fd.appendChild(el('h5',null,g[0]));var ul=el('ul');g[1].forEach(function(t){var li=el('li',g[2]);li.appendChild(svg(g[2]==='in'?'check':'dash'));li.appendChild(el('span',null,t));ul.appendChild(li)});fd.appendChild(ul)});
@@ -2376,12 +2393,17 @@ function miniCard(c){
   return d;
 }
 $('#go-share').addEventListener('click',function(){
-  S.card.proTxt=proText();var h=$('#sh-card');clear(h);h.appendChild(miniCard(S.card));go('share');
+  S.shareCard=null;S.card.proTxt=proText();var h=$('#sh-card');clear(h);h.appendChild(miniCard(S.card));go('share');
 });
+function openPkgShare(){S.shareCard=pkgCard();var h=$('#sh-card');clear(h);h.appendChild(miniCard(S.shareCard));go('share')}
+$('#pk-view').addEventListener('click',function(){var h=$('#pk-card');clear(h);h.appendChild(miniCard(pkgCard()));go('pkg')});
+$('#pk-share').addEventListener('click',openPkgShare);
+$('#pk-share2').addEventListener('click',openPkgShare);
+$('#pk-back').addEventListener('click',back);
 var frCh='WhatsApp';
 function openFriend(ch){
   frCh=ch;$('#fr-via').textContent='A friend shared this Job Card with you on '+ch+'. Is it fair?';
-  var h=$('#fr-card');clear(h);h.appendChild(miniCard(S.card));
+  var h=$('#fr-card');clear(h);h.appendChild(miniCard(S.shareCard||S.card));
   $('#fr-out').textContent='';$('#fr-qwrap').style.display='none';$('#fr-msg').value='';$('#fr-send').disabled=true;go('friend');
 }
 $('#sh-wa').addEventListener('click',function(){openFriend('WhatsApp')});
@@ -2431,6 +2453,21 @@ function proInfo(){
   return {kind:'named',name:PROS[S.proPick].n};
 }
 function addToCart(c){if(S.cart.indexOf(c)===-1){c.proTxt=c.proTxt||proText();c.pi=c.pi||proInfo();S.cart.push(c)}}
+function svcCount(c){return c.nsvc||(c.items&&c.items.length)||1}
+function svcTotal(){var n=0;S.cart.forEach(function(c){n+=svcCount(c)});return n}
+function pkgCard(){
+  var items=[],ipr=[],lo=0,hi=0,mn=0,fx=0,fe=0,inc=[],exc=[],anyI=false;
+  function add(arr,list){(list||[]).forEach(function(x){if(arr.indexOf(x)===-1)arr.push(x)})}
+  S.cart.forEach(function(c){
+    lo+=c.low;hi+=c.high;mn+=c.dur;
+    if(c.mixed){fx+=c.fixedAmt;fe+=c.feeAmt;anyI=true}else if(c.tag==='Inspect'){fe+=c.low;anyI=true}else fx+=c.low;
+    if(c.items&&c.items.length>1){c.items.forEach(function(t,k){items.push(t);ipr.push((c.iprice&&c.iprice[k])||'')})}else{items.push(c.title);ipr.push(rangeText(c))}
+    add(inc,c.inc);add(exc,c.exc);
+  });
+  var n=svcTotal(),mixed=anyI&&fx>0;
+  return {kicker:'Your package',title:'Package, '+n+' services',items:items,iprice:ipr,nsvc:n,low:lo,high:hi,dur:mn,mixed:mixed,fixedAmt:fx,feeAmt:fe,tag:anyI&&!fx?'Inspect':'Fixed',
+    priceText:mixed?inr(fx)+' fixed + '+inr(fe)+' visit fee':rg(lo,hi)+(anyI&&!fx?' visit fee':''),time:'About '+mins(mn),inc:inc,exc:exc,proTxt:S.cart[0].proTxt||'Best available professional',cat:S.cart[0].cat};
+}
 function totals(){var lo=0,hi=0,mn=0,insp=false;S.cart.forEach(function(c){lo+=c.low;hi+=c.high;mn+=c.dur;if(c.tag==='Inspect')insp=true});return {lo:lo,hi:hi,mn:mn,insp:insp}}
 var addCat=null,addOpen=false;
 function renderAdd(reset){
@@ -2441,6 +2478,7 @@ function renderAdd(reset){
   S.cart.forEach(function(c,i){
     var r=el('div','cartrow');var m=el('div','m');m.appendChild(el('b',null,(S.cart.length>1?(i+1)+'. ':'')+c.title));m.appendChild(el('small',null,rangeText(c)+', '+c.time));r.appendChild(m);
     r.appendChild(el('span','pill '+c.tag,tagLabel(c)));
+    if(c.items&&c.items.length>1){var ul=el('ul','citems');c.items.forEach(function(t,k){var li=el('li');li.appendChild(el('span',null,t));if(c.iprice&&c.iprice[k])li.appendChild(el('span','ip',c.iprice[k]));ul.appendChild(li)});r.appendChild(ul)}
     if(S.cart.length>1){var x=el('button','xbtn','Remove');x.type='button';x.addEventListener('click',function(){S.cart.splice(i,1);S.slot=null;renderAdd()});r.appendChild(x)}
     cl.appendChild(r);
   });
@@ -2462,7 +2500,7 @@ function renderAdd(reset){
     });
     r.appendChild(b);lst.appendChild(r);
   });
-  var t=totals();$('#add-count').textContent=S.cart.length+' service'+(S.cart.length>1?'s':'');$('#add-total').textContent=rg(t.lo,t.hi);
+  var t=totals();var sc=svcTotal();$('#add-count').textContent=sc+' service'+(sc>1?'s':'');$('#add-pk').style.display=S.cart.length>1?'grid':'none';$('#add-total').textContent=rg(t.lo,t.hi);
 }
 $('#add-yes').addEventListener('click',function(){addOpen=true;renderAdd()});
 $('#add-no').addEventListener('click',function(){toSlot()});
@@ -2616,7 +2654,7 @@ $('#addr-new').addEventListener('input',function(){$('#book-now').disabled=!addr
 $('#book-now').addEventListener('click',function(){
   fbReset();
   var t=totals(),a=addrText();
-  $('#dn-when').textContent=S.cart.length>1?S.cart.length+' services, each with its own time':fmtSlot(S.cart[0].slot);
+  $('#dn-when').textContent=S.cart.length>1?svcTotal()+' services, '+S.cart.length+' time slots':fmtSlot(S.cart[0].slot);
   var l=$('#dn-lines');clear(l);
   S.cart.forEach(function(c,ci){var r=el('div','sumline');r.appendChild(el('span','lbl',(S.cart.length>1?(ci+1)+'. ':'')+c.title));r.appendChild(priceCell(c));l.appendChild(r);
     if(S.cart.length>1){var s2=el('div','sub',fmtSlot(c.slot));s2.style.cssText='margin:-2px 0 6px;font-size:13px';l.appendChild(s2)}});

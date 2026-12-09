@@ -253,7 +253,7 @@ textarea::selection,input::selection{background:#D9CCFA;color:var(--ink);-webkit
 .profix b{display:block;font-size:14px}.profix small{display:block;color:var(--muted);font-size:13px;margin:2px 0 8px}.profix .btn{margin:0;width:100%;height:auto;min-height:44px;padding:10px 12px;white-space:normal;text-align:center;line-height:1.3;overflow-wrap:anywhere;box-sizing:border-box}
 .profix{overflow:hidden}
 .profix .btn[disabled]{opacity:1;background:#F3F3F3;color:var(--ink);border:1px solid var(--line);cursor:default}
-#c-sum{white-space:pre-line}
+#c-sum{white-space:pre-line}#c-sum[hidden]{display:none}
 .photo{display:flex;align-items:center;gap:12px;border:1px dashed #A995EA;border-radius:12px;padding:12px;background:var(--purple-tint);width:100%;text-align:left}
 .photo .cam{flex:0 0 44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center}
 .photo .cam svg{width:24px;height:24px;stroke:var(--purple);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -1060,7 +1060,7 @@ function cleanOther(a){
     chk.push('Confirm the appliances: '+ap.join(', ')+'.');
   }
   if(!S.photo&&!S.video)chk.push('No photo or video added. It helps the professional prepare.');
-  return {kicker:'Home cleaning',title:title,sum:'From your message: '+S.text,low:lo,high:hi,tag:tag,note:note,inc:inc,exc:exc,time:'About '+mins(mn),priceText:rg(lo,hi),why:why,chk:chk,mins:mn};
+  return {kicker:'Home cleaning',title:title,sum:'',low:lo,high:hi,tag:tag,note:note,inc:inc,exc:exc,time:'About '+mins(mn),priceText:rg(lo,hi),why:why,chk:chk,mins:mn};
 }
 var WSECS=['Salon for women','Spa for women','Hair studio for women'];
 var SALON_W=['Facial','Waxing','Threading','Manicure','Pedicure'];
@@ -2173,7 +2173,7 @@ function buildCardRaw(){
     if(!S.photo&&!S.video)chk.push('No photo or video added. A photo or short video of the unit speeds up the visit.');
     chk.push('Confirm the number of units: '+n+'.');
     var inc=uni?incs:lines.concat(incs);
-    c={kicker:'AC service',title:title,sum:(uni?'':lines.join('\n')+'\n')+'From your message: '+S.text,low:low,high:high,tag:tag,note:note,inc:inc,exc:exc0,time:time,priceText:priceText,why:why,chk:chk,feeOnly:vf&&allInsp,mixed:mixed,fixedAmt:fixedTot,feeAmt:fee,fixedNote:fixedNote,inspNote:inspNote,minN:uni?3:Math.max(3,n),mins:Math.round((mins0[0]+mins0[1])/2)};
+    c={kicker:'AC service',title:title,sum:(uni?'':lines.join('\n')),low:low,high:high,tag:tag,note:note,inc:inc,exc:exc0,time:time,priceText:priceText,why:why,chk:chk,feeOnly:vf&&allInsp,mixed:mixed,fixedAmt:fixedTot,feeAmt:fee,fixedNote:fixedNote,inspNote:inspNote,minN:uni?3:Math.max(3,n),mins:Math.round((mins0[0]+mins0[1])/2)};
   }else if(S.cat==='clean'&&a.job&&a.job!=='Full home'){
     c=cleanOther(a);
   }else if(S.cat==='clean'){
@@ -2183,7 +2183,7 @@ function buildCardRaw(){
     var chk2=[];
     if(!S.photo&&!S.video)chk2.push('No photo or video added. A photo or short video of the kitchen or bathroom helps.');
     chk2.push('Confirm the home: '+a.bhk+' '+(a.htype||'Flat').toLowerCase()+', '+a.furn.toLowerCase()+'.');
-    c={why:['Urban Company sets one price for each home type, size and furnishing, so I used that.','Add-ons you picked, such as a sofa or a fridge, are added at their own fixed prices.'],chk:chk2,kicker:'Home deep cleaning',title:a.bhk+' '+(a.htype||'Flat').toLowerCase()+', '+a.furn.toLowerCase(),sum:'From your message: '+S.text,low:lo,high:hi,tag:'Fixed',
+    c={why:['Urban Company sets one price for each home type, size and furnishing, so I used that.','Add-ons you picked, such as a sofa or a fridge, are added at their own fixed prices.'],chk:chk2,kicker:'Home deep cleaning',title:a.bhk+' '+(a.htype||'Flat').toLowerCase()+', '+a.furn.toLowerCase(),sum:'',low:lo,high:hi,tag:'Fixed',
        note:'The price is set before you book. No extra charge for this scope.',mins:fmn,
        inc:['Floors, windows and balconies','Kitchen and bathroom deep scrub','Dusting of fans, lights and shelves'].concat(xo.lines),exc:['Carpet shampoo','Items not selected above','Pest control'],time:'About '+hrs,priceText:rg(lo,hi)};
   }else{
@@ -2191,7 +2191,7 @@ function buildCardRaw(){
       var wpk=waxPicks(a),spk=subPicks(a),sdone={};spk.forEach(function(x){sdone[x.svc]=1});(spk.done||[]).forEach(function(x){sdone[x]=1});var lp=LSAL[a.ltier].filter(function(x){return (a.lsv||[]).indexOf(x.n)>-1&&!(wpk.length&&x.n===WAXN&&a.ltier==='Luxe')&&!sdone[x.n]}),ll=0,lh=0,lm=0,lin=[];lp.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.n)});
       spk.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.lbl)});
       wpk.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.lbl)});
-      c={kicker:'Salon for women, '+a.ltier,title:lin.length>2?'Salon '+a.ltier+', '+lin.length+' services':lin.join(' and '),sum:'From your message: '+S.text,low:ll,high:lh,tag:'Fixed',note:(wpk.length||spk.length)?'Waxing and threading are priced from the exact options you picked. Other picks are priced from the treatment you chose.':'Each service has a fixed price. The price is for the options you picked.',
+      c={kicker:'Salon for women, '+a.ltier,title:lin.length>2?'Salon '+a.ltier+', '+lin.length+' services':lin.join(' and '),sum:'',low:ll,high:lh,tag:'Fixed',note:(wpk.length||spk.length)?'Waxing and threading are priced from the exact options you picked. Other picks are priced from the treatment you chose.':'Each service has a fixed price. The price is for the options you picked.',
          inc:lin,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(lm),mins:lm,priceText:rg(ll,lh),
          why:['Each service has its own fixed price, so I added up the ones you picked.',a.ltier==='Luxe'?'Luxe uses premium products and a more detailed service, so it is priced above Prime.':'Prime is the everyday range, priced below Luxe.'],chk:['Confirm the services: '+lin.join('; ')+'.','Product upgrades are not included.']};
       return c;
@@ -2199,28 +2199,28 @@ function buildCardRaw(){
     if(a.who==='Woman'&&(a.wsec===WSECS[2]||a.wsec===WSECS[1])){
       var isSpa=a.wsec===WSECS[1],hp=isSpa?spaPicks(a):hairPicks(a),hl=0,hh2=0,hm=0,hin=[];hp.forEach(function(x){hl+=x.p[0];hh2+=x.p[1];hm+=x.p[2];hin.push(x.lbl)});
       var nmz=isSpa?'Spa '+a.stier:'Hair studio';var ht=hp.length>2?nmz+', '+hp.length+' services':hin.join(' and ');
-      c={kicker:isSpa?'Spa for women, '+a.stier:'Hair studio for women',title:ht,sum:'From your message: '+S.text,low:hl,high:hh2,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
+      c={kicker:isSpa?'Spa for women, '+a.stier:'Hair studio for women',title:ht,sum:'',low:hl,high:hh2,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
          inc:hin,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(hm),mins:hm,priceText:rg(hl,hh2),
          why:['Each service has its own fixed price, so I added up the ones you picked.','I only included the services and options you chose.'],chk:['Confirm the services: '+hin.join('; ')+'.','Colour shades are matched on the day. Product upgrades are not included.']};
       return c;
     }
     if(a.who==='Man'&&a.msec===MSECS[0]){
       var mp=mPicks(a),ml=0,mh=0,mm2=0,min=[];mp.forEach(function(x){ml+=x.p[0];mh+=x.p[1];mm2+=x.p[2];min.push(x.lbl)});
-      c={kicker:'Salon for men, '+a.mtier,title:min.length>2?'Salon for men, '+a.mtier+', '+min.length+' services':min.join(' and '),sum:'From your message: '+S.text,low:ml,high:mh,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
+      c={kicker:'Salon for men, '+a.mtier,title:min.length>2?'Salon for men, '+a.mtier+', '+min.length+' services':min.join(' and '),sum:'',low:ml,high:mh,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
          inc:min,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(mm2),mins:mm2,priceText:rg(ml,mh),
          why:['Each service has its own fixed price, so I added up the ones you picked.',a.mtier==='Royale'?'Royale uses premium products and a more detailed service, so it is priced above Prime.':'Prime is the everyday range, priced below Royale.'],chk:['Confirm the services: '+min.join('; ')+'.','Colour shades are matched on the day. Product upgrades are not included.']};
       return c;
     }
     if(a.who==='Man'&&a.msec===MSECS[1]){
       var sp=mSpaPicks(a),sl=0,sh=0,sm2=0,sn=[];sp.forEach(function(x){sl+=x.p[0];sh+=x.p[1];sm2+=x.p[2];sn.push(x.lbl)});
-      c={kicker:'Spa for men, '+a.mst,title:sn.length>2?'Spa for men, '+a.mst+', '+sn.length+' services':sn.join(' and '),sum:'From your message: '+S.text,low:sl,high:sh,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
+      c={kicker:'Spa for men, '+a.mst,title:sn.length>2?'Spa for men, '+a.mst+', '+sn.length+' services':sn.join(' and '),sum:'',low:sl,high:sh,tag:'Fixed',note:'Each service has a fixed price. The price is for the options you picked.',
          inc:sn,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(sm2),mins:sm2,priceText:rg(sl,sh),
          why:['Each service has its own fixed price, so I added up the ones you picked.',a.mst==='Royale'?'Royale uses premium oils and a more detailed therapy, so it is priced above Prime.':'Prime is the everyday range, priced below Royale.'],chk:['Confirm the services: '+sn.join('; ')+'.','Product upgrades are not included.']};
       return c;
     }
     var tbl=SAL[a.who],lo2=0,hi2=0,mn=0,inc2=[];
     a.svc.forEach(function(s){lo2+=tbl[s][0];hi2+=tbl[s][1];mn+=tbl[s][2];inc2.push(SAL_IN[s])});
-    c={kicker:a.who==='Woman'?(a.wsec||'Salon for women'):'Salon at home',title:a.svc.join(', ')+' for '+(a.who==='Woman'?'a woman':'a man'),sum:'From your message: '+S.text,low:lo2,high:hi2,tag:'Fixed',
+    c={kicker:a.who==='Woman'?(a.wsec||'Salon for women'):'Salon at home',title:a.svc.join(', ')+' for '+(a.who==='Woman'?'a woman':'a man'),sum:'',low:lo2,high:hi2,tag:'Fixed',
        note:'Each service has a fixed price. The price is for the options you picked.',
        inc:inc2,exc:['Services not listed above','Premium product upgrades'],time:'About '+mins(mn),priceText:rg(lo2,hi2),
        why:['Each service has its own set range, so I added them up and marked the total fixed.','I only included the services you named.'],chk:['Confirm who it is for: '+(a.who==='Woman'?'a woman':'a man')+'.','Product upgrades are not included.']};
@@ -2275,7 +2275,7 @@ function renderCard(){
   $('#c-lead').textContent='Here is your Job Card for '+c.title+'. Check the '+(beauty?'price':'range')+', then pick your professional.';
   $('.fine',$('#s-card')).textContent=beauty?'Prices were taken by hand from the public Urban Company app and can change. The real app would use its own live rate card and availability. Professionals shown are samples. AI-assisted: please check important details.':'Illustrative range for this prototype. The real app would use its own rate card and live availability. Professionals shown are samples. AI-assisted: please check important details.';
   renderNext();
-  $('#c-kicker').textContent=c.kicker;$('#c-title').textContent=c.title;$('#c-sum').textContent=c.sum;
+  $('#c-kicker').textContent=c.kicker;$('#c-title').textContent=c.title;$('#c-sum').textContent=c.sum;$('#c-sum').hidden=!c.sum;
   $('#c-amt').textContent=c.mixed?inr(c.fixedAmt):c.priceText;
   var p=$('#c-pill');p.className='pill '+(c.mixed?'Fixed':c.tag);p.textContent=c.mixed?'Fixed':c.tag==='Inspect'?'Needs inspection':c.tag;
   $('#c-tagnote').textContent=c.mixed?c.fixedNote:c.note;

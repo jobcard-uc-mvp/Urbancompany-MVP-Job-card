@@ -80,6 +80,8 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .chip .cic{display:inline-flex;flex-direction:column;gap:6px;flex:none;margin-left:10px}
 .chip .cic .ibtn{margin:0}
 .chip .cpr+.cic{margin-left:10px}
+.svcrow .svcb{margin:4px 0 0;padding-left:4px;gap:2px;color:#555}.svcrow .svcb .ip{color:#555}
+.svcrow.multi{flex-wrap:wrap;align-items:flex-start}.svcrow.multi .m{flex:1 1 100%}.svcrow.multi .st{flex-basis:100%;margin-top:6px}
 </style>
 <style>
 /* Phone shell */
@@ -1535,7 +1537,7 @@ function parseLocal(t){
   }
   if(r.cat==='salon'){
     if(/(woman|women|womn|she\b|her\b|girl|female|ladies|lady|wife|mother|mom|sister|daughter)/.test(s))r.f.who='Woman';
-    else if(/(\bman\b|\bmen\b|\bhe\b|\bhim\b|\bguy|male|beard|shave|husband|father|dad|brother|\bson\b|\bboys?\b)/.test(s))r.f.who='Man';
+    else if(/(\bman\b|\bmen\b|\bmens\b|\bgents?\b|gentlemen|\bhe\b|\bhim\b|\bguy|male|beard|shave|husband|father|dad|brother|\bson\b|\bboys?\b)/.test(s))r.f.who='Man';
     if(r.f.who==='Man'){if(/\bspa\b/.test(s)||(/(massage|therapy)/.test(s)&&!/(salon|head|face|neck|shoulder|foot|calf)/.test(s)))r.f.msec=MSECS[1];else if(/(salon|hair|beard|shave|facial|clean ?up|detan|pedicure|manicure|colou?r|trim)/.test(s))r.f.msec=MSECS[0];if(/royal/.test(s)){r.f.mtier='Royale';r.f.mst='Royale'}else if(/prime/.test(s)){r.f.mtier='Prime';r.f.mst='Prime'}}
     var sv=[];
     if(/(haircut|hair cut)/.test(s)||(/hair/.test(s)&&!/hair\s*(colou?r|spa)/.test(s)))sv.push('Haircut');
@@ -1678,7 +1680,7 @@ function complete(){
 var STOPW=['and','the','for','with','mins','min'],DROPW=['sublime','styling','styl','therapy','style','file'];
 function nrm(x){return String(x||'').toLowerCase().replace(/hair[\s-]+cut/g,'haircut').replace(/blow[\s-]*dry/g,'blowdry').replace(/[^a-z0-9]+/g,' ').trim()}
 function stem(w){if(w.length>5&&/ing$/.test(w)){var b=w.slice(0,-3);if(/([b-df-hj-np-tv-z])\1$/.test(b)&&!/(ll|ss)$/.test(b))b=b.slice(0,-1);return b}if(w.length>4&&/[^s]s$/.test(w))return w.slice(0,-1);return w}
-var SYN={colour:'color',boys:'boy',womn:'women',colouring:'color',coloring:'color',bridal:'wedding',pedi:'pedicure',mani:'manicure'};
+var SYN={mens:'men',gents:'men',gent:'men',gentleman:'men',gentlemen:'men',colour:'color',boys:'boy',womn:'women',colouring:'color',coloring:'color',bridal:'wedding',pedi:'pedicure',mani:'manicure'};
 function syn(w){w=SYN[w]||w;return stem(w)}
 function toks(x){return nrm(String(x).replace(/\([^)]*\)/g,' ')).split(' ').map(syn).filter(function(w){return w.length>=3&&STOPW.indexOf(w)<0&&DROPW.indexOf(w)<0&&!/^\d+$/.test(w)})}
 function lev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1||a.length<5)return false;var i=0,j=0,d=0;
@@ -1686,7 +1688,7 @@ function lev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1||a.leng
     if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}
   return d+(a.length-i)+(b.length-j)<=1}
 function textHas(text,name){var tw=nrm(text).split(' ').map(syn),nt=toks(name);if(!nt.length)return false;
-  var lt=String(text).toLowerCase();if(/\b(husband|him|he|brother|father|dad|son|man|male|guy)\b/.test(lt))tw.push('men');if(/\b(wife|her|she|sister|mother|mom|daughter|lady|ladies|girl|female)\b/.test(lt)&&!/(mom|mother)\s*(&|and)\s*daughter/.test(lt))tw.push('women');
+  var lt=String(text).toLowerCase();if(/\b(husband|him|he|brother|father|dad|son|man|mens|gent|gents|male|guy)\b/.test(lt))tw.push('men');if(/\b(wife|her|she|sister|mother|mom|daughter|lady|ladies|girl|female)\b/.test(lt)&&!/(mom|mother)\s*(&|and)\s*daughter/.test(lt))tw.push('women');
   return nt.every(function(t){return tw.some(function(w){return w===t||lev1(w,t)})});}
 function wantHit(name){
   var w=S.want||[];if(w.length)return w.indexOf(nrm(name))>-1;
@@ -2248,7 +2250,7 @@ function buildCardRaw(){
     var fSeen=0,ip=us.map(function(u){var tp=u.type==='Window'?'Window':'Split';if(u.issue==='Foam jet service')return inr(Math.round(FJ[fjN]/fjN));if(u.issue==='Installation')return inr(INSTP[tp]);if(u.issue==='Uninstallation')return inr(UNINP[tp]);if(u.issue==='Gas refill and check-up')return inr(GASP);return (fSeen++)?'Same visit':inr(fee)+' visit fee'});
     var fixedTot=low,mixed=vf&&fixedTot>0;
     if(vf){low+=fee;high+=fee}
-    var tag=vf?'Inspect':'Fixed';
+    var tag=vf?'Inspect':(gasN?'Estimate':'Fixed');
     var allInsp=us.every(isInsp);
     var first=us[0],uni=us.every(function(u){return (!needType(u)||u.type===first.type)&&u.brand===first.brand&&u.issue===first.issue&&u.fault===first.fault});
     var sameIssue=us.every(function(u){return u.issue===first.issue});
@@ -2257,7 +2259,7 @@ function buildCardRaw(){
     var note=tag==='Fixed'?'The price is set before you book. No extra charge for this scope.':
       (allInsp?'A professional must inspect first. The repair price is quoted after inspection, and you approve it before any work starts.':'Other jobs are priced now. Units with a repair need one inspection visit first (the visit fee is included in this price), and the repair is quoted after you approve it.');
     var fixedNote=fl.join('; ')+(gasN?'. Standard price for this scope.':'. Fixed price, set before you book. No extra charge for this scope.'),inspNote=il.join('; ')+'. Inspection visit fee. The repair is quoted after the visit, and you approve it before any work starts.';
-    if(gasN){fixedNote+=' '+GASNOTE;if(tag==='Fixed')note='Standard price for this scope. '+GASNOTE}
+    if(gasN){fixedNote+=' '+GASNOTE;if(tag==='Fixed'||tag==='Estimate')note='Standard price for this scope. '+GASNOTE}
     if(mixed)note=fixedNote;
     var time;
     if(vf&&allInsp)time='About '+mins(30*n)+' for the visit';else if(mins0[0]===mins0[1])time='About '+mins(mins0[0]);else time=mins(mins0[0])+' to '+mins(mins0[1]);
@@ -2272,7 +2274,7 @@ function buildCardRaw(){
     if(!S.photo&&!S.video)chk.push('No photo or video added. A photo or short video of the unit speeds up the visit.');
     chk.push('Confirm the number of units: '+n+'.');
     var inc=uni?incs:lines.concat(incs);
-    c={kicker:'AC service',title:title,sum:'',items:(uni?null:lines.slice()),iprice:(uni?null:ip),nsvc:n,low:low,high:high,tag:tag,note:note,inc:inc,exc:exc0,time:time,priceText:priceText,why:why,chk:chk,feeOnly:vf&&allInsp,mixed:mixed,fixedAmt:fixedTot,feeAmt:fee,fixedNote:fixedNote,inspNote:inspNote,minN:uni?3:Math.max(3,n),mins:Math.round((mins0[0]+mins0[1])/2)};
+    c={kicker:'AC service',title:title,sum:'',items:(uni?null:lines.slice()),iprice:(uni?null:ip),nsvc:n,low:low,high:high,tag:tag,gas:gasN>0,note:note,inc:inc,exc:exc0,time:time,priceText:priceText,why:why,chk:chk,feeOnly:vf&&allInsp,mixed:mixed,fixedAmt:fixedTot,feeAmt:fee,fixedNote:fixedNote,inspNote:inspNote,minN:uni?3:Math.max(3,n),mins:Math.round((mins0[0]+mins0[1])/2)};
   }else if(S.cat==='clean'&&a.job&&a.job!=='Full home'){
     c=cleanOther(a);
   }else if(S.cat==='clean'){
@@ -2365,7 +2367,7 @@ $('#c-accept').addEventListener('click',function(){setConfirm(true)});
 function renderCard(){
   var c=S.card;
   $('#c-by').textContent='Job Card (AI assistant)';
-  $('#c-cert').textContent='Certainty: '+(c.mixed?'Partly fixed':c.tag==='Fixed'?'High':c.tag==='Estimate'?'Medium':'Visit needed');
+  $('#c-cert').textContent='Certainty: '+(c.mixed?(c.gas?'Medium':'Partly fixed'):c.tag==='Fixed'?'High':c.tag==='Estimate'?'Medium':'Visit needed');
   fillList('#c-why',c.why,'in');fillList('#c-check',c.chk,'out');setConfirm(false,c);var pm=$('#c-prom');clear(pm);pm.appendChild(promBlock(false,isAcCard(c)));
   $('#c-photo-blk').style.display=(S.photo||S.video)?'block':'none';
   $('#c-photo-h').textContent=S.photo&&S.video?'Your photo and video':S.video?'Your video':'Your photo';
@@ -2377,7 +2379,7 @@ function renderCard(){
   renderNext();
   $('#c-kicker').textContent=c.kicker;$('#c-title').textContent=c.title;$('#c-sum').textContent=c.sum;$('#c-sum').hidden=!c.sum;var it=$('#c-items');clear(it);var its=(c.items||[]);it.hidden=its.length<2;if(its.length>1)its.forEach(function(t){it.appendChild(el('li',null,t))});$('#c-why-fold').open=false;
   $('#c-amt').textContent=c.mixed?inr(c.fixedAmt):c.priceText;
-  var p=$('#c-pill');p.className='pill '+(c.mixed?'Fixed':c.tag);p.textContent=c.mixed?'Fixed':c.tag==='Inspect'?'Needs inspection':c.tag;
+  var p=$('#c-pill');p.className='pill '+(c.mixed?(c.gas?'Estimate':'Fixed'):c.tag);p.textContent=c.mixed?(c.gas?'Estimate':'Fixed'):c.tag==='Inspect'?'Needs inspection':c.tag;
   $('#c-tagnote').textContent=c.mixed?c.fixedNote:c.note;
   $('#c-split2').hidden=!c.mixed;if(c.mixed){$('#c-amt2').textContent=inr(c.feeAmt)+' visit fee';$('#c-note2').textContent=c.inspNote}$('#c-time').textContent='Time needed: '+c.time;
   fillList('#c-in',c.inc,'in');fillList('#c-out',c.exc,'out');$('#c-fold').open=false;
@@ -2439,7 +2441,7 @@ $('#go-book').addEventListener('click',function(){
 $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){$('#'+b.dataset.close).classList.remove('on')})});
 
 /* ---------- Share card and friend view ---------- */
-function tagLabel(c){return c.mixed?'Fixed + inspection':c.tag==='Inspect'?'Needs inspection':c.tag}
+function tagLabel(c){return c.mixed?(c.gas?'Estimate + inspection':'Fixed + inspection'):c.tag==='Inspect'?'Needs inspection':c.tag}
 
 var SHIELD='<svg class="shield" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 1.2 2 4.6v8.1c0 6.3 4.3 11.2 11 14.1 6.7-2.9 11-7.8 11-14.1V4.6z" fill="#5B21D6"/><path d="M8 14l3.7 3.7L18.5 10.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function isAcCard(c){return !!c&&/^ac\b/i.test(c.kicker||'')}
@@ -2539,7 +2541,7 @@ function pkgCard(list){
     add(inc,c.inc);add(exc,c.exc);
   });
   var n=0;list.forEach(function(c){n+=svcCount(c)});var mixed=anyI&&fx>0;
-  return {kicker:'Your package',title:'Package, '+n+' services',items:items,iprice:ipr,nsvc:n,low:lo,high:hi,dur:mn,mixed:mixed,fixedAmt:fx,feeAmt:fe,tag:anyI&&!fx?'Inspect':'Fixed',
+  return {kicker:'Your package',title:'Package, '+n+' services',items:items,iprice:ipr,nsvc:n,low:lo,high:hi,dur:mn,mixed:mixed,fixedAmt:fx,feeAmt:fe,tag:anyI&&!fx?'Inspect':(list.some(function(c){return c.gas})?'Estimate':'Fixed'),gas:list.some(function(c){return c.gas}),
     priceText:mixed?inr(fx)+' fixed + '+inr(fe)+' visit fee':rg(lo,hi)+(anyI&&!fx?' visit fee':''),time:'About '+mins(mn),inc:inc,exc:exc,proTxt:list[0].proTxt||'Best available professional',cat:list[0].cat};
 }
 function totals(){var lo=0,hi=0,mn=0,insp=false;S.cart.forEach(function(c){lo+=c.low;hi+=c.high;mn+=c.dur;if(c.tag==='Inspect')insp=true});return {lo:lo,hi:hi,mn:mn,insp:insp}}
@@ -2634,7 +2636,7 @@ function renderSlots(){
   var sl=$('#svc-list');clear(sl);
   S.cart.forEach(function(c,k){
     var b=el('button','svcrow'+(k===i?' on':''));b.type='button';
-    var m=el('span','m');m.appendChild(el('b',null,(S.cart.length>1?(k+1)+'. ':'')+c.title));m.appendChild(el('small',null,'About '+mins(c.dur)));b.appendChild(m);
+    var m=el('span','m');m.appendChild(el('b',null,(S.cart.length>1?(k+1)+'. ':'')+c.title));m.appendChild(el('small',null,'About '+mins(c.dur)));var sb=svcBullets(c,'12px');if(sb){m.appendChild(sb);b.className+=' multi'}b.appendChild(m);
     b.appendChild(el('span','st'+(c.slot?' ok':''),c.slot?fmtSlot(c.slot):'Pick a time'));
     b.addEventListener('click',function(){S.act=k;S.watch=null;$('#slot-rem-out').textContent='';renderSlots()});sl.appendChild(b);
   });

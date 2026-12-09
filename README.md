@@ -22,6 +22,9 @@ A customer describes a home-service job in their own words ("two ACs making a no
 - **Itemised everywhere:** the address and booking page, the confirmation page and the shared card all list each service with its own price, including optional add-ons, as bullets.
 - **Price breakdown (₹ icon):** on the questions page, every option whose price is a range has a ₹ icon that opens what the range is made of (for example foam jet price by number of ACs, sofa price by seat count, home cleaning price by furnishing). Home size and furnishing choices also show a price and an i icon. The ₹ and i icons sit in one column at the right of the row so service names stay readable.
 - **One price in See prices:** once a customer has picked a specific option (for example Threading, then Neck), See prices shows only that one price, not the general range as well.
+- **Gas refill shows Estimate:** because the gas price can go up or down with the gas actually filled, the Job Card tags it Estimate (Medium certainty), not Fixed.
+- **Time slot page is itemised:** a job with several services lists each service with its price under the job title on the time slot page too.
+- **Our promises:** the list on the Job Card and booking page includes "No questions asked claim" (copied from the Urban Company app for the concept, not provided by the prototype).
 - **After-job question (preview):** the confirmation page asks "Did you need everything on this card?" with Yes or No, some were extra. It is a preview of a real-test measure for the not-nudging guardrail. Nothing is sent or stored.
 
 The prototype covers **255 services** across three categories: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).

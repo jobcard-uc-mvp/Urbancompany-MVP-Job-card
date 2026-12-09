@@ -223,6 +223,8 @@ textarea.job-in{width:100%;min-height:112px;border:1px solid #CFCFCF;border-radi
 .price2{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .blk{padding:14px 16px;border-bottom:1px solid var(--line)}
 .blk:last-child{border-bottom:0}
+.fold{padding:0}.fold summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fold summary::-webkit-details-marker{display:none}.fold summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}.fold[open] summary::after{transform:rotate(-135deg)}.fold h5{margin:0 16px 6px;font-size:13px;color:var(--muted);font-weight:600}.blk.fold ul{margin:0 16px 14px}.fold ul+h5{margin-top:4px}
+#c-accept{margin-top:10px}#c-chk-blk [hidden]{display:none!important}.okline{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;font-size:14px;color:var(--ok)}.okline svg{width:18px;height:18px;fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .blk h4{margin:0 0 8px;font-size:14px}
 .blk ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .blk li{display:flex;gap:8px;font-size:14px;align-items:flex-start}
@@ -642,9 +644,11 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <div class="price"><span class="amt" id="c-amt"></span><span class="pill" id="c-pill"></span><p id="c-tagnote"></p><div class="price2" id="c-split2" hidden><span class="amt" id="c-amt2"></span><span class="pill Inspect">Needs inspection</span><p id="c-note2"></p></div><p id="c-time"></p></div>
       <div class="blk why"><h4>Why I chose this</h4><ul id="c-why"></ul></div>
       <div class="blk" id="c-photo-blk" style="display:none"><h4 id="c-photo-h">Your photo</h4><img class="photoin" id="c-photo" alt="Photo you added" style="display:none"><video class="photoin" id="c-video" controls playsinline preload="metadata" style="display:none;margin-top:8px" aria-label="Video you added"></video></div>
-      <div class="blk"><h4>Included <span class="xtag" title="Example wording written for this prototype. It is not taken from the Urban Company app.">Example, not from the UC app</span></h4><ul id="c-in"></ul></div>
-      <div class="blk"><h4>Not included <span class="xtag" title="Example wording written for this prototype. It is not taken from the Urban Company app.">Example, not from the UC app</span></h4><ul id="c-out"></ul></div>
-      <div class="blk"><h4>Please confirm</h4><ul id="c-check"></ul></div>
+      <details class="blk fold" id="c-fold"><summary>What is included and not included <span class="xtag" title="Example wording written for this prototype. It is not taken from the Urban Company app.">Example, not from the UC app</span></summary>
+        <h5>Included</h5><ul id="c-in"></ul>
+        <h5>Not included</h5><ul id="c-out"></ul>
+      </details>
+      <div class="blk" id="c-chk-blk"><h4>Please confirm</h4><ul id="c-check"></ul><button type="button" class="btn small" id="c-accept">Accept</button><p class="okline" id="c-okline" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Confirmed</p></div>
       <div id="c-prom"></div>
       <div class="blk">
         <h4>Professional preference</h4>
@@ -2268,11 +2272,18 @@ function fillList(id,items,kind){
   var u=$(id);clear(u);
   items.forEach(function(t){var li=el('li',kind);li.appendChild(svg(kind==='in'?'check':'dash'));li.appendChild(el('span',null,t));u.appendChild(li)});
 }
+function setConfirm(done,c){
+  c=c||S.card;var has=c&&c.chk&&c.chk.length;
+  $('#c-chk-blk').style.display=has?'':'none';
+  $('#c-check').hidden=!!done;$('#c-accept').hidden=!!done;$('#c-okline').hidden=!done;
+  $('#c-chk-blk').querySelector('h4').hidden=!!done;
+}
+$('#c-accept').addEventListener('click',function(){setConfirm(true)});
 function renderCard(){
   var c=S.card;
   $('#c-by').textContent='Job Card (AI assistant)';
   $('#c-cert').textContent='Certainty: '+(c.mixed?'Partly fixed':c.tag==='Fixed'?'High':c.tag==='Estimate'?'Medium':'Visit needed');
-  fillList('#c-why',c.why,'in');fillList('#c-check',c.chk,'out');var pm=$('#c-prom');clear(pm);pm.appendChild(promBlock(false,isAcCard(c)));
+  fillList('#c-why',c.why,'in');fillList('#c-check',c.chk,'out');setConfirm(false,c);var pm=$('#c-prom');clear(pm);pm.appendChild(promBlock(false,isAcCard(c)));
   $('#c-photo-blk').style.display=(S.photo||S.video)?'block':'none';
   $('#c-photo-h').textContent=S.photo&&S.video?'Your photo and video':S.video?'Your video':'Your photo';
   $('#c-photo').style.display=S.photo?'block':'none';if(S.photo)$('#c-photo').src=S.photo;
@@ -2286,7 +2297,7 @@ function renderCard(){
   var p=$('#c-pill');p.className='pill '+(c.mixed?'Fixed':c.tag);p.textContent=c.mixed?'Fixed':c.tag==='Inspect'?'Needs inspection':c.tag;
   $('#c-tagnote').textContent=c.mixed?c.fixedNote:c.note;
   $('#c-split2').hidden=!c.mixed;if(c.mixed){$('#c-amt2').textContent=inr(c.feeAmt)+' visit fee';$('#c-note2').textContent=c.inspNote}$('#c-time').textContent='Time needed: '+c.time;
-  fillList('#c-in',c.inc,'in');fillList('#c-out',c.exc,'out');
+  fillList('#c-in',c.inc,'in');fillList('#c-out',c.exc,'out');$('#c-fold').open=false;
   renderPro();
 }
 function renderPro(){

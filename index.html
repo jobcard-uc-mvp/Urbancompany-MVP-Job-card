@@ -183,6 +183,9 @@ textarea.job-in{width:100%;min-height:112px;border:1px solid #CFCFCF;border-radi
 .psec .pn .ibtn{margin-left:2px}
 .psec .ipanel{flex:1 0 100%;margin:0 0 6px;background:#f8f8f8}
 .chip .ibtn{margin-left:auto}
+.chip .cpr{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
+.chip .cpr+.ibtn{margin-left:8px}
+.chip.on .cpr{color:var(--purple-ink)}
 .psec{margin:4px 0 18px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
 .psec summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .psec summary::-webkit-details-marker{display:none}
@@ -194,10 +197,6 @@ textarea.job-in{width:100%;min-height:112px;border:1px solid #CFCFCF;border-radi
 .psec .prow{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;border-bottom:1px solid #f1f1f1}
 .psec .prow:last-child{border-bottom:0}
 .psec .prow.on{font-weight:700}
-.psec .prow.tap{cursor:pointer;margin:0 -8px;padding:8px;border-radius:8px;border-bottom-color:transparent}
-.psec .prow.tap:hover{background:#f7f5fd}
-.psec .prow.tap.on{background:var(--purple-tint);color:var(--purple-ink)}
-.psec .prow.tap:focus-visible{outline:2px solid var(--purple);outline-offset:0}
 .psec .pv{white-space:nowrap;font-variant-numeric:tabular-nums}
 .q{margin-bottom:20px}
 .q b{display:block;margin-bottom:8px;font-size:15px}
@@ -1604,13 +1603,13 @@ goQ.addEventListener('click',function(){
 /* ---------- Questions ---------- */
 var qlist=$('#q-list'),goCard=$('#go-card'),qnote=$('#q-note');
 var AC_INC={'Foam jet service':['Foam jet wash of indoor coil and blower','Filter and drain cleaning','Cooling test after service'],
-  'Gas refill and check-up':['Gas pressure and leak check','Cooling check','A written quote for the refill and any leak repair'],
+  'Gas refill and check-up':['Leak check','Gas top-up to the right level','Cooling test after refill'],
   'Installation':['Mounting the indoor and outdoor unit','Up to 3 m of copper pipe and wiring','Test run after installation'],
   'Uninstallation':['Safe gas pump-down and disconnection','Removal of the indoor and outdoor unit','Pipes and wiring capped'],
   'insp':['Inspection of each unit that needs it','Cause of the problem explained','A written quote for the repair']};
-    var AC_EXC={'Foam jet service':['Gas refill','Spare parts','Repairs found during service'],'Gas refill and check-up':['The gas refill itself until you approve the quote','Leak repair','Spare parts'],
+    var AC_EXC={'Foam jet service':['Gas refill','Spare parts','Repairs found during service'],'Gas refill and check-up':['Leak repair','Spare parts'],
   'Installation':['Extra pipe beyond 3 m, a stand or a new power point','Drilling in hard walls, if extra effort is needed'],'Uninstallation':['Re-installation at the new place','Wall repair or painting'],'insp':['The repair itself until you approve the quote','Spare parts']};
-var AC_FJ=[0,625,1150,1575,1900,2375,2850,3325,3800,4275],AC_INSTP={Split:1780,Window:1360},AC_UNINP={Split:940,Window:735},AC_GASP=315,AC_FAULTP={'Less or no cooling':315,'Power issue':315,'Unwanted noise or smell':525,'Water leakage':630};
+var AC_FJ=[0,625,1150,1575,1900,2375,2850,3325,3800,4275],AC_INSTP={Split:1780,Window:1360},AC_UNINP={Split:940,Window:735},AC_GASP=3000,AC_FAULTP={'Less or no cooling':315,'Power issue':315,'Unwanted noise or smell':525,'Water leakage':630};
 var ISSUES=['Foam jet service','AC repair','Gas refill and check-up','Installation','Uninstallation'];
 function needType(u){return u.issue==='Installation'||u.issue==='Uninstallation'}
 var FAULTS=['Less or no cooling','Power issue','Unwanted noise or smell','Water leakage'];
@@ -1625,7 +1624,7 @@ function acBlock(u,i,n){
     var g=el('div','q');g.appendChild(el('b',null,label));var ch=el('div','chips');
     opts.forEach(function(o){var on=u[key]===o;var b=el('button','chip'+(on?' on':''),o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
       var ainf=key==='issue'?acInfo(o):null,akey='ac|'+o;
-      if(ainf)b.appendChild(iBtn(!!INFO_OPEN[akey],function(){INFO_OPEN[akey]=!INFO_OPEN[akey];renderQs()}));
+      if(ainf){var apx=acChipPrice(o,u);if(apx)b.appendChild(el('span','cpr',apx));b.appendChild(iBtn(!!INFO_OPEN[akey],function(){INFO_OPEN[akey]=!INFO_OPEN[akey];renderQs()}))}
       b.addEventListener('click',function(){u[key]=(key==='brand'&&on)?'':o;renderQs()});ch.appendChild(b);
       if(ainf&&INFO_OPEN[akey])ch.appendChild(iPanel(ainf,null))});
     g.appendChild(ch);box.appendChild(g);
@@ -1761,6 +1760,7 @@ function tidyChips(root){
     var cs=ch.querySelectorAll('.chip');var n=cs.length;if(!n)return;
     var mx=0;Array.prototype.forEach.call(cs,function(c){mx=Math.max(mx,c.textContent.length)});
     ch.classList.remove('seg-row','grid2','list');
+    if(ch.querySelector('.cpr')){ch.classList.add('list');return}
     if((n<=3&&mx<=16)||(n<=5&&mx<=3)){ch.classList.add('seg-row');ch.style.setProperty('--n',n)}
     else if(mx<=20)ch.classList.add('grid2');
     else ch.classList.add('list');
@@ -1789,8 +1789,9 @@ function PPV(it){
 }
 
 /* ---------- What is included and not included (shown from the i icon, before the Job Card) ---------- */
-var AC_T={'Foam jet service':'About 1 hr per AC','AC repair':'About 30 min for the visit','Gas refill and check-up':'About 30 min for the visit','Installation':'Split 1 hr 30 min to 2 hr, window 1 hr to 1 hr 15 min','Uninstallation':'Split 45 min to 1 hr, window 30 to 45 min'};
-function acInfo(k){var key=k==='AC repair'?'insp':k;if(!AC_INC[key])return null;return {inc:AC_INC[key],exc:AC_EXC[key],t:AC_T[k]}}
+var AC_T={'Foam jet service':'About 1 hr per AC','AC repair':'About 30 min for the visit','Gas refill and check-up':'1 hr to 1 hr 30 min','Installation':'Split 1 hr 30 min to 2 hr, window 1 hr to 1 hr 15 min','Uninstallation':'Split 45 min to 1 hr, window 30 to 45 min'};
+var GASNOTE='The price may go up or down depending on the quantity of gas actually filled, which is measured live during the service.';
+function acInfo(k){var key=k==='AC repair'?'insp':k;if(!AC_INC[key])return null;return {inc:AC_INC[key],exc:AC_EXC[key],t:AC_T[k],pnote:k==='Gas refill and check-up'?GASNOTE:null}}
 var CL_ITEM_EXC=['Items not selected','Stain removal beyond standard treatment','Repair of damaged upholstery'];
 var CL_APP_EXC=['Repairs or part replacement','Gas refill or servicing of the machine'];
 function clInfo(name){
@@ -1842,6 +1843,7 @@ function iPanel(inf,m){
   function lst(h,a){var hb=el('b',null,h+' ');hb.appendChild(el('span','xtag','Example, not from the UC app'));d.appendChild(hb);var u=el('ul');(a||[]).forEach(function(x){u.appendChild(el('li',null,x))});d.appendChild(u)}
   lst('Included',inf.inc);lst('Not included',inf.exc);
   d.appendChild(el('p','in','Example scope written for this prototype. It is not taken from the Urban Company app.'+(inf.note?' '+inf.note:'')));
+  if(inf.pnote)d.appendChild(el('p','in',inf.pnote));
   return d;
 }
 function chipInfo(q,o){
@@ -1859,14 +1861,14 @@ function chipMins(q,o){
   return null;
 }
 var PRICES_OPEN=false;
-function R(n,lo,hi,on,m,info){return {n:n,r:[lo,hi===undefined?lo:hi],on:!!on,m:m||null,info:info||null,act:null}}
+function R(n,lo,hi,on,m,info){return {n:n,r:[lo,hi===undefined?lo:hi],on:!!on,m:m||null,info:info||null}}
 function salonGroups(){
   var out=[];
   QSF('salon').forEach(function(q){
     if(!q.pp||!q.pp.length)return;
     var cur=S.ans[q.k]||[];
     var h=q.q.replace(/: which services\?$/,'').replace(/: (which option|how long|which areas|which wax)\?$/,' (options)');
-    out.push({h:h,rows:q.pp.map(function(x){var rr=R(x.n,x.r[0],x.r[1],q.multi?(cur.indexOf&&cur.indexOf(x.n)>-1):cur===x.n,x.m,salonInfo(x.s,x.n!==x.s?x.n:null));if(q.opts.indexOf(x.n)>-1)rr.act=function(){pick(q,x.n)};return rr})});
+    out.push({h:h,rows:q.pp.map(function(x){return R(x.n,x.r[0],x.r[1],q.multi?(cur.indexOf&&cur.indexOf(x.n)>-1):cur===x.n,x.m,salonInfo(x.s,x.n!==x.s?x.n:null))})});
   });
   return out;
 }
@@ -1877,20 +1879,20 @@ function catGroups(){
   if(S.cat==='ac'){
     var us=a.acs||[],n=us.length;
     var fjN=us.filter(function(u){return u.issue==='Foam jet service'}).length;
-    var fj=[];for(var i=1;i<AC_FJ.length;i++)fj.push((function(i){return T(R(i+(i>1?' ACs':' AC'),AC_FJ[i],AC_FJ[i],fjN===i),function(){acFoam(i)})})(i));
+    var fj=[];for(var i=1;i<AC_FJ.length;i++)fj.push(R(i+(i>1?' ACs':' AC'),AC_FJ[i],AC_FJ[i],fjN===i));
     out.push({h:'Foam jet service (total for the number of ACs)',rows:fj,info:acInfo('Foam jet service')});
-    out.push({h:'AC repair: inspection visit fee',info:acInfo('AC repair'),rows:Object.keys(AC_FAULTP).map(function(k){return T(R(k,AC_FAULTP[k],AC_FAULTP[k],us.some(function(u){return u.issue==='AC repair'&&u.fault===k})),function(){acPick(function(u){return u.issue==='AC repair'&&u.fault===k},function(u){u.issue='AC repair';u.fault=k})})}),note:'The repair itself is quoted after the professional inspects, and you approve it before any work starts.'});
-    out.push({h:'Gas refill and check-up: inspection visit fee',info:acInfo('Gas refill and check-up'),rows:[T(R('Split or window AC',AC_GASP,AC_GASP,us.some(function(u){return u.issue==='Gas refill and check-up'})),function(){acPick(function(u){return u.issue==='Gas refill and check-up'},function(u){u.issue='Gas refill and check-up'})})],note:'The gas refill is quoted after the professional checks the unit, and you approve it before any work starts. The visit fee shown is our assumption, the same as the lowest repair visit fee.'});
-    out.push({h:'Installation (per AC)',info:acInfo('Installation'),rows:['Split','Window'].map(function(t){return T(R(t+' AC',AC_INSTP[t],AC_INSTP[t],us.some(function(u){return u.issue==='Installation'&&u.type===t})),function(){acPick(function(u){return u.issue==='Installation'&&u.type===t},function(u){u.issue='Installation';u.type=t})})})});
-    out.push({h:'Uninstallation (per AC)',info:acInfo('Uninstallation'),rows:['Split','Window'].map(function(t){return T(R(t+' AC',AC_UNINP[t],AC_UNINP[t],us.some(function(u){return u.issue==='Uninstallation'&&u.type===t})),function(){acPick(function(u){return u.issue==='Uninstallation'&&u.type===t},function(u){u.issue='Uninstallation';u.type=t})})})});
+    out.push({h:'AC repair: inspection visit fee',info:acInfo('AC repair'),rows:Object.keys(AC_FAULTP).map(function(k){return R(k,AC_FAULTP[k],AC_FAULTP[k],us.some(function(u){return u.issue==='AC repair'&&u.fault===k}))}),note:'The repair itself is quoted after the professional inspects, and you approve it before any work starts.'});
+    out.push({h:'Gas refill and check-up (per AC)',info:acInfo('Gas refill and check-up'),rows:[R('Split or window AC',AC_GASP,AC_GASP,us.some(function(u){return u.issue==='Gas refill and check-up'}))],note:GASNOTE});
+    out.push({h:'Installation (per AC)',info:acInfo('Installation'),rows:['Split','Window'].map(function(t){return R(t+' AC',AC_INSTP[t],AC_INSTP[t],us.some(function(u){return u.issue==='Installation'&&u.type===t}))})});
+    out.push({h:'Uninstallation (per AC)',info:acInfo('Uninstallation'),rows:['Split','Window'].map(function(t){return R(t+' AC',AC_UNINP[t],AC_UNINP[t],us.some(function(u){return u.issue==='Uninstallation'&&u.type===t}))})});
     return out;
   }
   if(S.cat!=='clean')return out;
   var j=a.job;
   var t=(a.htype==='Flat'||!a.htype)?'Flat':'Bungalow';
-  function fh(f){var rows=[];fhBhks(a.htype).forEach(function(b){var r=FH[t][f][b];if(r)rows.push(T(R(b,r[0],r[0],a.bhk===b&&a.furn===f,r[1],clInfo('Full home cleaning')),function(){S.ans.htype=S.ans.htype||'Flat';S.ans.bhk=b;S.ans.furn=f}))});return rows}
-  function sofaRows(on,set){return SEATS.map(function(x){var p=sofaP(x)[0];return T(R(x,p,p,on===x,sofaP(x)[2],clInfo('Sofa')),function(){set(x)})})}
-  function appRows(on){return Object.keys(APP).map(function(k){return T(R(k.replace(/^Fridge, /,'Fridge: '),APP[k][0],APP[k][0],on&&on.indexOf(k)>-1,APP[k][2],clInfo(k)),function(){tg('fapps',k)})})}
+  function fh(f){var rows=[];fhBhks(a.htype).forEach(function(b){var r=FH[t][f][b];if(r)rows.push(R(b,r[0],r[0],a.bhk===b&&a.furn===f,r[1],clInfo('Full home cleaning')))});return rows}
+  function sofaRows(on){return SEATS.map(function(x){var p=sofaP(x)[0];return R(x,p,p,on===x,sofaP(x)[2],clInfo('Sofa'))})}
+  function appRows(on){return Object.keys(APP).map(function(k){return R(k.replace(/^Fridge, /,'Fridge: '),APP[k][0],APP[k][0],on&&on.indexOf(k)>-1,APP[k][2],clInfo(k))})}
   if(!j){
     var allFH=[];Object.keys(FH).forEach(function(ty){Object.keys(FH[ty]).forEach(function(f){allFH=allFH.concat(vals(FH[ty][f]))})});
     var sc=rngOf(vals(SOFA_T).concat(vals(DT_T),vals(MATT_P),vals(OTHER_P),CARPET_P.map(function(x){return x[0]})));
@@ -1899,7 +1901,7 @@ function catGroups(){
     var ap=rngOf(vals(APP));
     var mn=rngOf(vals(MINI_T).concat(FAN_T.map(function(x){return x[0]})));
     var fa=rngOf(allFH);
-    out.push({h:'Prices by type of job (pick one above to see exact prices)',rows:[T(R('Full home cleaning',fa[0],fa[1]),function(){S.ans.job='Full home'}),T(R('Sofa & carpet',sc[0],sc[1]),function(){S.ans.job='Sofa & carpet'}),T(R('Kitchen',kt[0],kt[1]),function(){S.ans.job='Kitchen'}),T(R('Bathroom',bt[0],bt[1]),function(){S.ans.job='Bathroom'}),T(R('Appliances',ap[0],ap[1]),function(){S.ans.job='Appliances'}),T(R('Mini services',mn[0],mn[1]),function(){S.ans.job='Mini services'})]});
+    out.push({h:'Prices by type of job (pick one above to see exact prices)',rows:[R('Full home cleaning',fa[0],fa[1]),R('Sofa & carpet',sc[0],sc[1]),R('Kitchen',kt[0],kt[1]),R('Bathroom',bt[0],bt[1]),R('Appliances',ap[0],ap[1]),R('Mini services',mn[0],mn[1])]});
     return out;
   }
   if(j==='Full home'){
@@ -1907,45 +1909,45 @@ function catGroups(){
     if(a.furn!=='Unfurnished')out.push({h:'Full home cleaning, furnished',rows:fh('Furnished')});
     if(a.furn==='Furnished'){
       out.push({h:'Add-on: appliance cleaning (each)',rows:appRows(a.fapps&&a.fapps.map(function(x){return x}))});
-      out.push({h:'Add-on: sofa cleaning',rows:sofaRows(a.fsofa,function(x){S.ans.fsofa=x})});
-      out.push({h:'Add-on: mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return T(R(x,MATT_P[x][0],MATT_P[x][0],(a.fmat||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress')),function(){tg('fmat',x)})})});
+      out.push({h:'Add-on: sofa cleaning',rows:sofaRows(a.fsofa)});
+      out.push({h:'Add-on: mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return R(x,MATT_P[x][0],MATT_P[x][0],(a.fmat||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress'))})});
     }
     return out;
   }
   if(j==='Sofa & carpet'){
     var it=a.sc||[],all=!it.length;
-    if(all||it.indexOf('Sofa')>-1)out.push({h:'Sofa cleaning, by seater',rows:sofaRows(a.sofa,function(x){ad('sc','Sofa');S.ans.sofa=x})});
-    if(all||it.indexOf('Carpet')>-1)out.push({h:'Carpet cleaning, by size',rows:CARPETS.map(function(c,i){return T(R(c,CARPET_P[i][0],CARPET_P[i][0],a.carpet===c,CARPET_P[i][2],clInfo('Carpet')),function(){ad('sc','Carpet');S.ans.carpet=c})})});
-    if(all||it.indexOf('Dining table')>-1)out.push({h:'Dining table cleaning, by seater',rows:DSEATS.map(function(x){var p=dtP(x)[0];return T(R(x,p,p,a.dtable===x,dtP(x)[2],clInfo('Dining table')),function(){ad('sc','Dining table');S.ans.dtable=x})})});
-    if(all||it.indexOf('Mattress')>-1)out.push({h:'Mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return T(R(x,MATT_P[x][0],MATT_P[x][0],(a.mattress||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress')),function(){ad('sc','Mattress');tg('mattress',x)})})});
-    if(all||it.indexOf('Other furniture')>-1)out.push({h:'Other furniture cleaning',rows:OTHERS.map(function(x){return T(R(x,OTHER_P[x][0],OTHER_P[x][0],(a.other||[]).indexOf(x)>-1,OTHER_P[x][2],clInfo('Other furniture')),function(){ad('sc','Other furniture');tg('other',x)})})});
+    if(all||it.indexOf('Sofa')>-1)out.push({h:'Sofa cleaning, by seater',rows:sofaRows(a.sofa)});
+    if(all||it.indexOf('Carpet')>-1)out.push({h:'Carpet cleaning, by size',rows:CARPETS.map(function(c,i){return R(c,CARPET_P[i][0],CARPET_P[i][0],a.carpet===c,CARPET_P[i][2],clInfo('Carpet'))})});
+    if(all||it.indexOf('Dining table')>-1)out.push({h:'Dining table cleaning, by seater',rows:DSEATS.map(function(x){var p=dtP(x)[0];return R(x,p,p,a.dtable===x,dtP(x)[2],clInfo('Dining table'))})});
+    if(all||it.indexOf('Mattress')>-1)out.push({h:'Mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return R(x,MATT_P[x][0],MATT_P[x][0],(a.mattress||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress'))})});
+    if(all||it.indexOf('Other furniture')>-1)out.push({h:'Other furniture cleaning',rows:OTHERS.map(function(x){return R(x,OTHER_P[x][0],OTHER_P[x][0],(a.other||[]).indexOf(x)>-1,OTHER_P[x][2],clInfo('Other furniture'))})});
     return out;
   }
   if(j==='Kitchen'){
-    var rows=[T(R('Kitchen cleaning, cabinet exterior only',KOPTS['Cabinet exterior only'][0],KOPTS['Cabinet exterior only'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior only',KOPTS['Cabinet exterior only'][2]),function(){S.ans.kjob='Kitchen cleaning';S.ans.kopt='Cabinet exterior only'}),
-      T(R('Kitchen cleaning, cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][0],KOPTS['Cabinet exterior and interior'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][2]),function(){S.ans.kjob='Kitchen cleaning';S.ans.kopt='Cabinet exterior and interior'}),
-      T(R('Chimney cleaning',KFIX['Chimney cleaning'][0],KFIX['Chimney cleaning'][0],a.kjob==='Chimney cleaning',KFIX['Chimney cleaning'][2]),function(){S.ans.kjob='Chimney cleaning'}),
-      T(R('Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][0],KFIX['Chimney and stove cleaning'][0],a.kjob==='Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][2]),function(){S.ans.kjob='Chimney and stove cleaning'})];
-    FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];rows.push(T(R('Fridge cleaning, '+f.toLowerCase(),p,p,a.kjob==='Fridge cleaning'&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2]),function(){S.ans.kjob='Fridge cleaning';S.ans.ftype=f}))});
+    var rows=[R('Kitchen cleaning, cabinet exterior only',KOPTS['Cabinet exterior only'][0],KOPTS['Cabinet exterior only'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior only',KOPTS['Cabinet exterior only'][2]),
+      R('Kitchen cleaning, cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][0],KOPTS['Cabinet exterior and interior'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][2]),
+      R('Chimney cleaning',KFIX['Chimney cleaning'][0],KFIX['Chimney cleaning'][0],a.kjob==='Chimney cleaning',KFIX['Chimney cleaning'][2]),
+      R('Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][0],KFIX['Chimney and stove cleaning'][0],a.kjob==='Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][2])];
+    FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];rows.push(R('Fridge cleaning, '+f.toLowerCase(),p,p,a.kjob==='Fridge cleaning'&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2]))});
     out.push({h:'Kitchen jobs',rows:rows});
     return out;
   }
   if(j==='Bathroom'){
     BJOBS.forEach(function(bj){if(a.btype&&a.btype!==bj)return;
-      out.push({h:bj+', by number of bathrooms',rows:BP[bj].map(function(r,i){return T(R((i+1)+(i?' bathrooms':' bathroom'),r[0],r[0],a.btype===bj&&a.nb===String(i+1),r[1],clInfo(bj)),function(){S.ans.btype=bj;S.ans.nb=String(i+1)})})})});
+      out.push({h:bj+', by number of bathrooms',rows:BP[bj].map(function(r,i){return R((i+1)+(i?' bathrooms':' bathroom'),r[0],r[0],a.btype===bj&&a.nb===String(i+1),r[1],clInfo(bj))})})});
     return out;
   }
   if(j==='Appliances'){
     var ar=[];APPJOB.forEach(function(x){
-      if(x==='Fridge')FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];ar.push(T(R('Fridge: '+f.toLowerCase(),p,p,(a.apps||[]).indexOf('Fridge')>-1&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2],clInfo('Fridge')),function(){ad('apps','Fridge');S.ans.ftype=f}))});
-      else ar.push(T(R(x,APP[x][0],APP[x][0],(a.apps||[]).indexOf(x)>-1,APP[x][2],clInfo(x)),function(){tg('apps',x)}))});
+      if(x==='Fridge')FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];ar.push(R('Fridge: '+f.toLowerCase(),p,p,(a.apps||[]).indexOf('Fridge')>-1&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2],clInfo('Fridge')))});
+      else ar.push(R(x,APP[x][0],APP[x][0],(a.apps||[]).indexOf(x)>-1,APP[x][2],clInfo(x)))});
     out.push({h:'Appliance cleaning (each)',rows:ar});
     return out;
   }
   if(j==='Mini services'){
     var mr=[];MINIOPTS.forEach(function(x){
-      if(x==='Ceiling fan cleaning')FAN_T.forEach(function(f,i){mr.push(T(R('Ceiling fan cleaning, '+(i+1)+(i?' fans':' fan'),f[0],f[0],(a.mini||[]).indexOf(x)>-1&&a.nfan===String(i+1),f[1],clInfo(x)),function(){ad('mini','Ceiling fan cleaning');S.ans.nfan=String(i+1)}))});
-      else mr.push(T(R(x,MINI_T[x][0],MINI_T[x][0],(a.mini||[]).indexOf(x)>-1,MINI_T[x][1],clInfo(x)),function(){tg('mini',x)}))});
+      if(x==='Ceiling fan cleaning')FAN_T.forEach(function(f,i){mr.push(R('Ceiling fan cleaning, '+(i+1)+(i?' fans':' fan'),f[0],f[0],(a.mini||[]).indexOf(x)>-1&&a.nfan===String(i+1),f[1],clInfo(x)))});
+      else mr.push(R(x,MINI_T[x][0],MINI_T[x][0],(a.mini||[]).indexOf(x)>-1,MINI_T[x][1],clInfo(x)))});
     out.push({h:'Mini services',rows:mr});
     return out;
   }
@@ -1958,29 +1960,52 @@ function chooserGroups(){
   S.cat='clean';S.ans={};var cl=sp(catGroups().concat(catGroupsFor({job:'Full home'}),catGroupsFor({job:'Sofa & carpet'})));
   S.cat=keep;S.ans=keepAns;
   var sl=rngOf(PRICE_ROWS.map(function(r){return r[6]}).filter(function(v){return typeof v==='number'&&v>0}));
-  return [{h:'Prices by type of job (pick one above to see exact prices)',rows:[T(R('AC service',ac[0],ac[1]),function(){S.cat='ac';S.ans={}}),T(R('Home cleaning',cl[0],cl[1]),function(){S.cat='clean';S.ans={}}),T(R('Salon at home',sl[0],sl[1]),function(){S.cat='salon';S.ans={}})]}];
+  return [{h:'Prices by type of job (pick one above to see exact prices)',rows:[R('AC service',ac[0],ac[1]),R('Home cleaning',cl[0],cl[1]),R('Salon at home',sl[0],sl[1])]}];
 }
 function catGroupsFor(ans){var k=S.ans;S.ans=ans;var g=catGroups();S.ans=k;return g}
+function chipPrice(q,o){
+  if(q.pp){var x=null;q.pp.forEach(function(y){if(y.n===o)x=y});return x?rg(x.r[0],x.r[1]):null}
+  var k=q.k,r;
+  if(k==='kjob'){
+    if(o==='Kitchen cleaning')return rg(KOPTS['Cabinet exterior only'][0],KOPTS['Cabinet exterior and interior'][0]);
+    if(KFIX[o])return inr(KFIX[o][0]);
+    if(o==='Fridge cleaning')return rg(APP['Fridge, single door'][0],APP['Fridge, side by side'][0]);
+    return null;
+  }
+  if(k==='kopt')return KOPTS[o]?inr(KOPTS[o][0]):null;
+  if(k==='btype'&&BP[o])return rg(BP[o][0][0],BP[o][BP[o].length-1][0]);
+  if(k==='apps'||k==='fapps'){if(o==='Fridge')return rg(APP['Fridge, single door'][0],APP['Fridge, side by side'][0]);return APP[o]?inr(APP[o][0]):null}
+  if(k==='mini'){if(o==='Ceiling fan cleaning')return rg(FAN_T[0][0],FAN_T[FAN_T.length-1][0]);return MINI_T[o]?inr(MINI_T[o][0]):null}
+  if(k==='sc'){
+    if(o==='Sofa'){r=rngOf(vals(SOFA_T));return rg(r[0],r[1])}
+    if(o==='Carpet'){r=rngOf(CARPET_P.map(function(x){return x[0]}));return rg(r[0],r[1])}
+    if(o==='Dining table'){r=rngOf(vals(DT_T));return rg(r[0],r[1])}
+    if(o==='Mattress'){r=rngOf(vals(MATT_P));return rg(r[0],r[1])}
+    if(o==='Other furniture'){r=rngOf(vals(OTHER_P));return rg(r[0],r[1])}
+  }
+  return null;
+}
+function acChipPrice(o,u){
+  if(o==='Foam jet service')return rg(AC_FJ[1],AC_FJ[AC_FJ.length-1]);
+  if(o==='AC repair'){var f=Object.keys(AC_FAULTP).map(function(k){return AC_FAULTP[k]});return rg(Math.min.apply(null,f),Math.max.apply(null,f))+' visit fee'}
+  if(o==='Gas refill and check-up')return inr(AC_GASP);
+  if(o==='Installation')return u&&u.type?inr(AC_INSTP[u.type]):rg(AC_INSTP.Window,AC_INSTP.Split);
+  if(o==='Uninstallation')return u&&u.type?inr(AC_UNINP[u.type]):rg(AC_UNINP.Window,AC_UNINP.Split);
+  return null;
+}
 function priceSection(groups){
-  groups=(groups||[]).filter(function(g){return g.rows&&g.rows.length});
+  groups=(groups||[]).map(function(g){var c={};for(var k in g)c[k]=g[k];c.rows=(g.rows||[]).filter(function(x){return x.on});return c}).filter(function(g){return g.rows.length});
   if(!groups.length)return null;
   var d=el('details','psec');if(PRICES_OPEN)d.open=true;
   d.addEventListener('toggle',function(){PRICES_OPEN=d.open});
   d.appendChild(el('summary',null,'See prices'));
   var body=el('div','pbody');
-  var tapAny=groups.some(function(g){return g.rows.some(function(x){return x.act})});
-  body.appendChild(el('small',null,'Prices are illustrative and can change.'+(tapAny?' Tap a row to pick it.':'')+' Your Job Card shows the total for what you pick.'));
+  body.appendChild(el('small',null,'Prices for what you picked. They are illustrative and can change. Your Job Card shows the total.'));
   groups.forEach(function(g){
     body.appendChild(el('b',null,g.h));
     g.rows.forEach(function(x){
       var inf=x.info||g.info||clInfo(x.n),key='p|'+g.h+'|'+x.n;
-      var row=el('div','prow'+(x.on?' on':'')+(x.act?' tap':''));
-      if(x.act){row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-pressed',x.on?'true':'false');
-        (function(row,x){
-          function doit(){var sc=$('.screen.on'),top=sc?sc.scrollTop:0;x.act();renderQs();if(sc)sc.scrollTop=top}
-          row.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.ibtn'))return;doit()});
-          row.addEventListener('keydown',function(e){if(e.target!==row)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();doit()}});
-        })(row,x);}
+      var row=el('div','prow'+(x.on?' on':''));
       var nm=el('span','pn');nm.appendChild(el('span',null,x.n));
       if(inf)nm.appendChild(iBtn(!!INFO_OPEN[key],function(){INFO_OPEN[key]=!INFO_OPEN[key];renderQs()}));
       row.appendChild(nm);
@@ -1994,7 +2019,7 @@ function priceSection(groups){
   return d;
 }
 
-function pick(q,o){
+function pickOpt(q,o){
   if(q.k==='units'){S.ans.units=o;syncAcs();return}
   if(q.multi){var a=(S.ans[q.k]||[]).slice();var i=a.indexOf(o);if(i>-1)a.splice(i,1);else a.push(o);S.ans[q.k]=a}
   else S.ans[q.k]=o;
@@ -2003,17 +2028,6 @@ function pick(q,o){
   if(q.k==='msec'||q.k==='mtier'||q.k==='mst'||q.k==='who'){S.ans.mcat=[];S.ans.msc=[];Object.keys(S.ans).forEach(function(k){if(/^m[ivsx]:/.test(k))delete S.ans[k]})}
   if(q.k==='ltier'){S.ans.lsv=[];S.ans.wxs=[];Object.keys(S.ans).forEach(function(k){if(/^(lss|lv|wv):/.test(k))delete S.ans[k]})}
 }
-function tg(k,v){var l=(S.ans[k]||[]).slice(),i=l.indexOf(v);if(i>-1)l.splice(i,1);else l.push(v);S.ans[k]=l}
-function ad(k,v){var l=(S.ans[k]||[]).slice();if(l.indexOf(v)<0)l.push(v);S.ans[k]=l}
-function T(r,fn){r.act=fn;return r}
-function acPick(match,set){
-  if(!S.ans.units)S.ans.units='1';syncAcs();
-  var l=S.ans.acs,u=null,i;
-  for(i=0;i<l.length;i++)if(!match(l[i])&&!l[i].issue){u=l[i];break}
-  if(!u)for(i=0;i<l.length;i++)if(!match(l[i])){u=l[i];break}
-  if(u)set(u);
-}
-function acFoam(n){S.ans.units=String(n);syncAcs();S.ans.acs.forEach(function(u){u.issue='Foam jet service'})}
 function renderQs(){
   applyWant();
   clear(qlist);
@@ -2056,8 +2070,8 @@ function renderQs(){
       var cur=S.ans[q.k];var on=q.multi?(cur&&cur.indexOf(o)>-1):cur===o;
       var b=el('button','chip'+(on?' on':''),q.k==='who'?whoLbl(o):o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
       var cinf=chipInfo(q,o),ckey=q.k+'|'+o;
-      if(cinf)b.appendChild(iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()}));
-      b.addEventListener('click',function(){pick(q,o);renderQs()});
+      if(cinf){var cpx=chipPrice(q,o);if(cpx)b.appendChild(el('span','cpr',cpx));b.appendChild(iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()}))}
+      b.addEventListener('click',function(){pickOpt(q,o);renderQs()});
       ch.appendChild(b);
       if(cinf&&INFO_OPEN[ckey])ch.appendChild(iPanel(cinf,chipMins(q,o)));
     });
@@ -2133,13 +2147,13 @@ function buildCardRaw(){
     var INC=AC_INC,EXC=AC_EXC;
     function add(arr,list){list.forEach(function(x){if(arr.indexOf(x)===-1)arr.push(x)})}
     function lab(u){return u.issue==='AC repair'?'repair, '+u.fault.toLowerCase():u.issue.toLowerCase()}
-    var fjN=0,fee=0,fl=[],il=[];function isInsp(u){return u.issue==='AC repair'||u.issue==='Gas refill and check-up'}
+    var fjN=0,fee=0,gasN=0,fl=[],il=[];function isInsp(u){return u.issue==='AC repair'}
     us.forEach(function(u,i){
       var k=u.issue,tp=u.type==='Window'?'Window':'Split';
       if(k==='Foam jet service'){fjN++;mins0[0]+=60;mins0[1]+=60}
       else if(k==='Installation'){low+=INSTP[tp];high+=INSTP[tp];var m=MN[k][tp];mins0[0]+=m[0];mins0[1]+=m[1]}
       else if(k==='Uninstallation'){low+=UNINP[tp];high+=UNINP[tp];var m2=MN[k][tp];mins0[0]+=m2[0];mins0[1]+=m2[1]}
-      else if(k==='Gas refill and check-up'){vf=true;fee=Math.max(fee,GASP);mins0[0]+=30;mins0[1]+=30}
+      else if(k==='Gas refill and check-up'){low+=GASP;high+=GASP;mins0[0]+=60;mins0[1]+=90;gasN++}
       else{vf=true;fee=Math.max(fee,FAULTP[u.fault]||315);mins0[0]+=30;mins0[1]+=30;k='insp'}
       add(incs,INC[k]);add(exc0,EXC[k]);
       lines.push((n>1?'AC '+(i+1)+': ':'')+(needType(u)?u.type+(u.brand&&u.brand!=='Other'?' ('+u.brand+')':'')+', ':(u.brand&&u.brand!=='Other'?u.brand+', ':''))+lab(u));
@@ -2156,19 +2170,20 @@ function buildCardRaw(){
     var title=uni?n+' '+(needType(first)?first.type+' ':'')+'AC'+(n>1?'s':'')+(first.brand&&first.brand!=='Other'?' ('+first.brand+')':'')+', '+lab(first)
       :sameIssue?n+' ACs, '+(first.issue==='AC repair'?'repair':first.issue.toLowerCase()):n+' ACs, different jobs';
     var note=tag==='Fixed'?'The price is set before you book. No extra charge for this scope.':
-      (allInsp?'A professional must inspect first. The repair or gas refill price is quoted after inspection, and you approve it before any work starts.':'Other jobs are priced now. Units with a repair or gas refill need one inspection visit first (the visit fee is included in this price), and the repair is quoted after you approve it.');
-    var fixedNote=fl.join('; ')+'. Fixed price, set before you book. No extra charge for this scope.',inspNote=il.join('; ')+'. Inspection visit fee. The repair or gas refill is quoted after the visit, and you approve it before any work starts.';
+      (allInsp?'A professional must inspect first. The repair price is quoted after inspection, and you approve it before any work starts.':'Other jobs are priced now. Units with a repair need one inspection visit first (the visit fee is included in this price), and the repair is quoted after you approve it.');
+    var fixedNote=fl.join('; ')+(gasN?'. Standard price for this scope.':'. Fixed price, set before you book. No extra charge for this scope.'),inspNote=il.join('; ')+'. Inspection visit fee. The repair is quoted after the visit, and you approve it before any work starts.';
+    if(gasN){fixedNote+=' '+GASNOTE;if(tag==='Fixed')note='Standard price for this scope. '+GASNOTE}
     if(mixed)note=fixedNote;
     var time;
     if(vf&&allInsp)time='About '+mins(30*n)+' for the visit';else if(mins0[0]===mins0[1])time='About '+mins(mins0[0]);else time=mins(mins0[0])+' to '+mins(mins0[1]);
     var priceText=mixed?inr(fixedTot)+' fixed + '+inr(fee)+' visit fee':rg(low,high)+(vf&&allInsp?' visit fee':'');
     var why;
     if(uni&&first.issue==='Foam jet service')why=['A foam jet wash is priced as a package for the number of ACs, so '+n+' AC'+(n>1?'s cost':' costs')+' '+inr(low)+' together.','The price does not depend on split or window type.'];
-    else if(uni&&first.issue==='Gas refill and check-up')why=['How much gas is needed, and whether there is a leak, is only known after a check, so I priced the inspection visit and not the refill.','You approve the written quote before any work starts.'];
+    else if(uni&&first.issue==='Gas refill and check-up')why=['Gas refill and check-up has one standard price per unit.','I included a leak check, since low gas usually means a leak.'];
     else if(uni&&first.issue==='Installation')why=['Standard installation has a fixed price per unit, with pipe up to 3 m included.','Anything beyond that, such as extra pipe or a stand, is shown as not included.'];
     else if(uni&&first.issue==='Uninstallation')why=['Removing a unit has a fixed price per unit, including safe gas pump-down.','Re-installation at the new place is a separate booking.'];
     else if(uni)why=['"'+first.fault+'" can come from several causes, so I priced the inspection visit and not a repair.','You approve the written quote before any repair work starts.'];
-    else why=['Each AC is priced for its own job, because the need changes the work.','Foam jet service is priced as a package for the number of ACs, installation and removal are fixed per unit, and a repair or gas refill needs one inspection visit first.'];
+    else why=['Each AC is priced for its own job, because the need changes the work.','Foam jet service is priced as a package for the number of ACs, gas refill, installation and removal are priced per unit, and a repair needs one inspection visit first.'];
     if(!S.photo&&!S.video)chk.push('No photo or video added. A photo or short video of the unit speeds up the visit.');
     chk.push('Confirm the number of units: '+n+'.');
     var inc=uni?incs:lines.concat(incs);
@@ -2369,7 +2384,7 @@ var CATLBL={ac:'AC service',clean:'Home cleaning',salon:'Salon at home'};
 var ADDON={
  ac:[{t:'Foam jet service, 1 AC',low:625,high:625,tag:'Fixed',dur:60,time:'About 1 hr',inc:['Foam jet wash of indoor coil and blower', 'Filter and drain cleaning', 'Cooling test after service']},
      {t:'AC repair inspection visit',low:315,high:315,tag:'Inspect',dur:30,time:'About 30 min',inc:['Cause of the problem explained', 'A written quote for the repair']},
-     {t:'Gas refill and check-up',low:315,high:315,tag:'Inspect',dur:30,time:'About 30 min for the visit',inc:['Gas pressure and leak check', 'Written quote for the refill']},
+     {t:'Gas refill and check-up',low:3000,high:3000,tag:'Fixed',dur:75,time:'1 hr to 1 hr 30 min',inc:['Leak check', 'Gas top-up to the right level']},
      {t:'AC installation, 1 split unit',low:1780,high:1780,tag:'Fixed',dur:105,time:'1 hr 30 min to 2 hr',inc:['Mounting the indoor and outdoor unit', 'Up to 3 m of copper pipe and wiring', 'Test run after installation']},
      {t:'AC uninstallation, 1 split unit',low:940,high:940,tag:'Fixed',dur:53,time:'45 min to 1 hr',inc:['Safe gas pump-down and disconnection', 'Removal of the indoor and outdoor unit']}],
  clean:[{t:'Intense bathroom cleaning, 1 bathroom',low:499,high:499,tag:'Fixed',dur:60,time:'About 1 hr',inc:['Floor and wall tile cleaning', 'Toilet and washbasin cleaning']},

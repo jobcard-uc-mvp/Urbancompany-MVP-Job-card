@@ -2070,7 +2070,9 @@ function acChipPrice(o,u){
   return null;
 }
 function priceSection(groups){
-  groups=(groups||[]).map(function(g){var c={};for(var k in g)c[k]=g[k];c.rows=(g.rows||[]).filter(function(x){return x.on});return c}).filter(function(g){return g.rows.length});
+  var picked=[];(groups||[]).forEach(function(g){if(/ \(options\)$/.test(g.h)&&(g.rows||[]).some(function(x){return x.on}))picked.push(g.h.replace(/ \(options\)$/,''))});
+  function hasOpt(n){return picked.some(function(h){return h===n||h.slice(-(n.length+2))===', '+n})}
+  groups=(groups||[]).map(function(g){var c={};for(var k in g)c[k]=g[k];var opt=/ \(options\)$/.test(g.h);c.rows=(g.rows||[]).filter(function(x){return x.on&&(opt||!hasOpt(x.n))});if(opt)c.h=g.h.replace(/ \(options\)$/,'');return c}).filter(function(g){return g.rows.length});
   if(!groups.length)return null;
   var d=el('details','psec');if(PRICES_OPEN)d.open=true;
   d.addEventListener('toggle',function(){PRICES_OPEN=d.open});

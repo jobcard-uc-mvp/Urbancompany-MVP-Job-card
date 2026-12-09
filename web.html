@@ -2405,7 +2405,7 @@ function renderAdd(reset){
   $('#add-q').textContent='Do you want to add another service? You can add one in '+(CATLBL[last.cat]||'the same category')+' or in another category.';
   var cl=$('#add-cart');clear(cl);
   S.cart.forEach(function(c,i){
-    var r=el('div','cartrow');var m=el('div','m');m.appendChild(el('b',null,c.title));m.appendChild(el('small',null,rangeText(c)+', '+c.time));r.appendChild(m);
+    var r=el('div','cartrow');var m=el('div','m');m.appendChild(el('b',null,(S.cart.length>1?(i+1)+'. ':'')+c.title));m.appendChild(el('small',null,rangeText(c)+', '+c.time));r.appendChild(m);
     r.appendChild(el('span','pill '+c.tag,tagLabel(c)));
     if(S.cart.length>1){var x=el('button','xbtn','Remove');x.type='button';x.addEventListener('click',function(){S.cart.splice(i,1);S.slot=null;renderAdd()});r.appendChild(x)}
     cl.appendChild(r);
@@ -2570,7 +2570,7 @@ function renderReview(){
   });
   $('#addr-new').style.display=S.addr===2?'block':'none';
   var l=$('#rv-lines');clear(l);
-  S.cart.forEach(function(c){var r=el('div','sumline');var a=el('span','lbl',c.title);r.appendChild(a);r.appendChild(priceCell(c));l.appendChild(r);
+  S.cart.forEach(function(c,ci){var r=el('div','sumline');var a=el('span','lbl',(S.cart.length>1?(ci+1)+'. ':'')+c.title);r.appendChild(a);r.appendChild(priceCell(c));l.appendChild(r);
     var s2=el('div','sub',c.proTxt+' · '+fmtSlot(c.slot));s2.style.cssText='margin:-2px 0 6px;font-size:12px';l.appendChild(s2)});
   var t=totals();var r2=el('div','sumline tot');r2.appendChild(el('span',null,'Total (range)'));r2.appendChild(el('span',null,rg(t.lo,t.hi)));l.appendChild(r2);
   var allFixed=S.cart.every(function(c){return c.tag==='Fixed'});
@@ -2584,7 +2584,7 @@ $('#book-now').addEventListener('click',function(){
   var t=totals(),a=addrText();
   $('#dn-when').textContent=S.cart.length>1?S.cart.length+' services, each with its own time':fmtSlot(S.cart[0].slot);
   var l=$('#dn-lines');clear(l);
-  S.cart.forEach(function(c){var r=el('div','sumline');r.appendChild(el('span','lbl',c.title));r.appendChild(priceCell(c));l.appendChild(r);
+  S.cart.forEach(function(c,ci){var r=el('div','sumline');r.appendChild(el('span','lbl',(S.cart.length>1?(ci+1)+'. ':'')+c.title));r.appendChild(priceCell(c));l.appendChild(r);
     if(S.cart.length>1){var s2=el('div','sub',fmtSlot(c.slot));s2.style.cssText='margin:-2px 0 6px;font-size:13px';l.appendChild(s2)}});
   var r1=el('div','sumline');r1.appendChild(el('span',null,'Address'));var ad=el('span',null,a);ad.style.cssText='max-width:250px';r1.appendChild(ad);l.appendChild(r1);
   var r2=el('div','sumline tot');r2.appendChild(el('span',null,'Total (range)'));r2.appendChild(el('span',null,rg(t.lo,t.hi)));l.appendChild(r2);

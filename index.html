@@ -2365,10 +2365,12 @@ function promBlock(mini,ac){
 }
 function miniCard(c){
   var d=el('div','card');d.style.margin='0';
-  var top=el('div','card-top');top.appendChild(el('div','kicker',c.kicker));top.appendChild(el('h3',null,c.title));d.appendChild(top);
+  var top=el('div','card-top');top.appendChild(el('div','kicker',c.kicker));top.appendChild(el('h3',null,c.title));
+  if(c.items&&c.items.length>1){var il=el('ul','items');c.items.forEach(function(t){il.appendChild(el('li',null,t))});top.appendChild(il)}d.appendChild(top);
   var pr=el('div','price');var amt=el('span','amt',c.priceText);amt.style.fontSize='22px';pr.appendChild(amt);pr.appendChild(el('span','pill '+c.tag,tagLabel(c)));var tp=el('p',null,'Time: '+c.time);pr.appendChild(tp);d.appendChild(pr);
-  var b=el('div','blk');b.appendChild(el('h4',null,'Included'));var ul=el('ul');
-  c.inc.slice(0,c.minN||3).forEach(function(t){var li=el('li','in');li.appendChild(svg('check'));li.appendChild(el('span',null,t));ul.appendChild(li)});b.appendChild(ul);d.appendChild(b);
+  var fd=el('details','blk fold');var sm=el('summary',null,'What is included and not included ');var xt=el('span','xtag','Example, not from the UC app');xt.title='Example wording written for this prototype. It is not taken from the Urban Company app.';sm.appendChild(xt);fd.appendChild(sm);
+  [['Included',c.inc,'in'],['Not included',c.exc||[],'out']].forEach(function(g){fd.appendChild(el('h5',null,g[0]));var ul=el('ul');g[1].forEach(function(t){var li=el('li',g[2]);li.appendChild(svg(g[2]==='in'?'check':'dash'));li.appendChild(el('span',null,t));ul.appendChild(li)});fd.appendChild(ul)});
+  d.appendChild(fd);
   d.appendChild(promBlock(true,isAcCard(c)));
   var p=el('div','blk');p.appendChild(el('h4',null,'Professional'));var pp=el('p',null,c.proTxt||proText());pp.style.cssText='margin:0;font-size:14px';p.appendChild(pp);d.appendChild(p);
   return d;

@@ -151,6 +151,18 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .pchip.first{border-color:var(--purple);background:var(--purple-tint);color:var(--purple-ink);font-weight:600}
 textarea.job-in{width:100%;min-height:112px;border:1px solid #CFCFCF;border-radius:12px;padding:12px;font:inherit;font-size:16px;resize:vertical;background:#fff}
 .status{font-size:12px;color:var(--muted);margin:8px 0 14px}
+.psec{margin:4px 0 18px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.psec summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.psec summary::-webkit-details-marker{display:none}
+.psec summary::after{content:'+';font-size:20px;line-height:1;color:var(--muted)}
+.psec[open] summary::after{content:'\2212'}
+.psec .pbody{padding:2px 14px 12px;border-top:1px solid var(--line)}
+.psec .pbody small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin:10px 0 4px}
+.psec .pbody b{display:block;font-size:13px;margin:12px 0 4px}
+.psec .prow{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;border-bottom:1px solid #f1f1f1}
+.psec .prow:last-child{border-bottom:0}
+.psec .prow.on{font-weight:700}
+.psec .pv{white-space:nowrap;font-variant-numeric:tabular-nums}
 .q{margin-bottom:20px}
 .q b{display:block;margin-bottom:8px;font-size:15px}
 .note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;color:#454545;margin-bottom:16px}
@@ -882,8 +894,8 @@ function QSF(cat){
         if(mm){
           qs.push({k:'mcat',q:'What do you need?',opts:mm.map(function(x){return x.c}),multi:true});
           mm.forEach(function(c){if((S.ans.mcat||[]).indexOf(c.c)<0)return;
-            qs.push({k:'mi:'+mt+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true});
-            c.i.forEach(function(it){if(it.v&&(S.ans['mi:'+mt+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mv:'+mt+':'+it.n,q:it.n+': which option?',opts:it.v})});
+            qs.push({k:'mi:'+mt+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
+            c.i.forEach(function(it){if(it.v&&(S.ans['mi:'+mt+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mv:'+mt+':'+it.n,q:it.n+': which option?',opts:it.v,pp:PPV(it)})});
           });
         }
       }else if(S.ans.msec===MSECS[1]){
@@ -892,8 +904,8 @@ function QSF(cat){
         if(sm){
           qs.push({k:'msc',q:'What do you need?',opts:sm.map(function(x){return x.c}),multi:true});
           sm.forEach(function(c){if((S.ans.msc||[]).indexOf(c.c)<0)return;
-            qs.push({k:'ms:'+st+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true});
-            c.i.forEach(function(it){if(it.v&&(S.ans['ms:'+st+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mx:'+st+':'+c.c+':'+it.n,q:c.c+', '+it.n+': how long?',opts:it.v})});
+            qs.push({k:'ms:'+st+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
+            c.i.forEach(function(it){if(it.v&&(S.ans['ms:'+st+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mx:'+st+':'+c.c+':'+it.n,q:c.c+', '+it.n+': how long?',opts:it.v,pp:PPV(it)})});
           });
         }
       }
@@ -905,14 +917,14 @@ function QSF(cat){
         qs.push({k:'ltier',q:'Which salon range?',opts:['Luxe','Prime']});
         if(LSAL[S.ans.ltier])qs.push({k:'lsv',q:'Which services?',opts:LSAL[S.ans.ltier].map(function(x){return x.n}),multi:true});
         var LT=subTbl(S.ans);Object.keys(LT).forEach(function(svc){if(!subOn(S.ans,svc))return;
-          qs.push({k:'lss:'+svc,q:svc+': which services?',opts:LT[svc].map(function(x){return x.n}),multi:true});
+          qs.push({k:'lss:'+svc,q:svc+': which services?',opts:LT[svc].map(function(x){return x.n}),multi:true,pp:PPI(LT[svc])});
           LT[svc].forEach(function(it){if(!it.v||(S.ans['lss:'+svc]||[]).indexOf(it.n)<0)return;
-            qs.push({k:'lv:'+svc+':'+it.n,q:it.n+(it.m?': which areas?':': which option?'),opts:it.v.map(function(x){return x.v}),multi:!!it.m})});
+            qs.push({k:'lv:'+svc+':'+it.n,q:it.n+(it.m?': which areas?':': which option?'),opts:it.v.map(function(x){return x.v}),multi:!!it.m,pp:PPV(it)})});
         });
         if(waxOn(S.ans)){
-          qs.push({k:'wxs',q:'Waxing & threading: which services?',opts:WAXM.map(function(x){return x.n}),multi:true});
+          qs.push({k:'wxs',q:'Waxing & threading: which services?',opts:WAXM.map(function(x){return x.n}),multi:true,pp:PPI(WAXM)});
           WAXM.forEach(function(it){if((S.ans.wxs||[]).indexOf(it.n)<0)return;
-            qs.push({k:'wv:'+it.n,q:it.n+(it.m?': which areas?':': which wax?'),opts:it.v.map(function(x){return x.v}),multi:!!it.m})});
+            qs.push({k:'wv:'+it.n,q:it.n+(it.m?': which areas?':': which wax?'),opts:it.v.map(function(x){return x.v}),multi:!!it.m,pp:PPV(it)})});
         }
       }
       else if(sec===WSECS[1]){
@@ -921,16 +933,16 @@ function QSF(cat){
         if(mu){
           qs.push({k:'scat',q:'What do you need?',opts:mu.map(function(x){return x.c}),multi:true});
           mu.forEach(function(c){if((S.ans.scat||[]).indexOf(c.c)<0)return;
-            qs.push({k:'si:'+tr+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true});
-            c.i.forEach(function(it){if(it.v&&(S.ans['si:'+tr+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'sv:'+tr+':'+it.n,q:it.n+': how long?',opts:it.v})});
+            qs.push({k:'si:'+tr+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
+            c.i.forEach(function(it){if(it.v&&(S.ans['si:'+tr+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'sv:'+tr+':'+it.n,q:it.n+': how long?',opts:it.v,pp:PPV(it)})});
           });
         }
       }
       else if(sec===WSECS[2]){
         qs.push({k:'hcat',q:'What do you want for your hair?',opts:HAIR.map(function(x){return x.c}),multi:true});
         HAIR.forEach(function(c){if((S.ans.hcat||[]).indexOf(c.c)<0)return;
-          qs.push({k:'hi:'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true});
-          c.i.forEach(function(it){if(it.v&&(S.ans['hi:'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'hv:'+it.n,q:it.n+': which option?',opts:it.v})});
+          qs.push({k:'hi:'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
+          c.i.forEach(function(it){if(it.v&&(S.ans['hi:'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'hv:'+it.n,q:it.n+': which option?',opts:it.v,pp:PPV(it)})});
         });
       }
     }else qs.push({k:'svc',q:'Which services?',opts:[],multi:true});
@@ -1695,6 +1707,50 @@ function tidyChips(root){
     else ch.classList.add('list');
   });
 }
+/* ---------- Price list shown under the questions (same tables the Job Card uses; nothing new is priced here) ---------- */
+function pRng(a){var lo=1e9,hi=0;a.forEach(function(x){if(x[0]<lo)lo=x[0];if(x[1]>hi)hi=x[1]});return lo>hi?null:[lo,hi]}
+function itRange(it){
+  var ps=[];
+  if(it.vp&&it.vp.length)ps=it.vp;
+  else if(it.v&&it.v.length&&typeof it.v[0]==='object')ps=it.v.map(function(x){return Array.isArray(x.p)?x.p:[x.p,x.p]});
+  else if(it.p)ps=[it.p];
+  return pRng(ps);
+}
+function PPI(items){return (items||[]).map(function(it){return {n:it.n,r:itRange(it)}}).filter(function(x){return x.r})}
+function PPV(it){
+  var out=[];
+  if(!it.v)return out;
+  it.v.forEach(function(v,i){
+    if(typeof v==='object')out.push({n:v.v,r:Array.isArray(v.p)?[v.p[0],v.p[1]]:[v.p,v.p]});
+    else if(it.vp&&it.vp[i])out.push({n:v,r:[it.vp[i][0],it.vp[i][1]]});
+    else if(it.p)out.push({n:v,r:[it.p[0],it.p[1]]});
+  });
+  return out;
+}
+var PRICES_OPEN=false;
+function priceSection(qsAll){
+  var groups=qsAll.filter(function(q){return q.pp&&q.pp.length});
+  if(!groups.length)return null;
+  var d=el('details','psec');if(PRICES_OPEN)d.open=true;
+  d.addEventListener('toggle',function(){PRICES_OPEN=d.open});
+  d.appendChild(el('summary',null,'See prices'));
+  var body=el('div','pbody');
+  body.appendChild(el('small',null,'Prices are taken from the public Urban Company app and can change. Your Job Card shows the total for what you pick.'));
+  groups.forEach(function(q){
+    var cur=S.ans[q.k]||[],isSel=function(n){return q.multi?(cur.indexOf&&cur.indexOf(n)>-1):cur===n};
+    var h=el('b',null,q.q.replace(/: which services\?$/,'').replace(/: (which option|how long|which areas|which wax)\?$/,' (options)'));
+    body.appendChild(h);
+    q.pp.forEach(function(x){
+      var row=el('div','prow'+(isSel(x.n)?' on':''));
+      row.appendChild(el('span',null,x.n));
+      row.appendChild(el('span','pv',rg(x.r[0],x.r[1])));
+      body.appendChild(row);
+    });
+  });
+  d.appendChild(body);
+  return d;
+}
+
 function renderQs(){
   applyWant();
   clear(qlist);
@@ -1752,6 +1808,7 @@ function renderQs(){
   });
   if(S.cat==='ac'){syncAcs();S.ans.acs.forEach(function(u,i){qlist.appendChild(acBlock(u,i,S.ans.acs.length))})}
   if(S.cat!=='salon')qlist.appendChild(photoBlock());
+  else{var ps=priceSection(QSF('salon'));if(ps)qlist.appendChild(ps)}
   tidyChips(qlist);
   goCard.disabled=!complete();
 }

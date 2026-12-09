@@ -194,6 +194,10 @@ textarea.job-in{width:100%;min-height:112px;border:1px solid #CFCFCF;border-radi
 .psec .prow{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;border-bottom:1px solid #f1f1f1}
 .psec .prow:last-child{border-bottom:0}
 .psec .prow.on{font-weight:700}
+.psec .prow.tap{cursor:pointer;margin:0 -8px;padding:8px;border-radius:8px;border-bottom-color:transparent}
+.psec .prow.tap:hover{background:#f7f5fd}
+.psec .prow.tap.on{background:var(--purple-tint);color:var(--purple-ink)}
+.psec .prow.tap:focus-visible{outline:2px solid var(--purple);outline-offset:0}
 .psec .pv{white-space:nowrap;font-variant-numeric:tabular-nums}
 .q{margin-bottom:20px}
 .q b{display:block;margin-bottom:8px;font-size:15px}
@@ -1854,14 +1858,14 @@ function chipMins(q,o){
   return null;
 }
 var PRICES_OPEN=false;
-function R(n,lo,hi,on,m,info){return {n:n,r:[lo,hi===undefined?lo:hi],on:!!on,m:m||null,info:info||null}}
+function R(n,lo,hi,on,m,info){return {n:n,r:[lo,hi===undefined?lo:hi],on:!!on,m:m||null,info:info||null,act:null}}
 function salonGroups(){
   var out=[];
   QSF('salon').forEach(function(q){
     if(!q.pp||!q.pp.length)return;
     var cur=S.ans[q.k]||[];
     var h=q.q.replace(/: which services\?$/,'').replace(/: (which option|how long|which areas|which wax)\?$/,' (options)');
-    out.push({h:h,rows:q.pp.map(function(x){return R(x.n,x.r[0],x.r[1],q.multi?(cur.indexOf&&cur.indexOf(x.n)>-1):cur===x.n,x.m,salonInfo(x.s,x.n!==x.s?x.n:null))})});
+    out.push({h:h,rows:q.pp.map(function(x){var rr=R(x.n,x.r[0],x.r[1],q.multi?(cur.indexOf&&cur.indexOf(x.n)>-1):cur===x.n,x.m,salonInfo(x.s,x.n!==x.s?x.n:null));if(q.opts.indexOf(x.n)>-1)rr.act=function(){pick(q,x.n)};return rr})});
   });
   return out;
 }
@@ -1872,20 +1876,20 @@ function catGroups(){
   if(S.cat==='ac'){
     var us=a.acs||[],n=us.length;
     var fjN=us.filter(function(u){return u.issue==='Foam jet service'}).length;
-    var fj=[];for(var i=1;i<AC_FJ.length;i++)fj.push(R(i+(i>1?' ACs':' AC'),AC_FJ[i],AC_FJ[i],fjN===i));
+    var fj=[];for(var i=1;i<AC_FJ.length;i++)fj.push((function(i){return T(R(i+(i>1?' ACs':' AC'),AC_FJ[i],AC_FJ[i],fjN===i),function(){acFoam(i)})})(i));
     out.push({h:'Foam jet service (total for the number of ACs)',rows:fj,info:acInfo('Foam jet service')});
-    out.push({h:'AC repair: inspection visit fee',info:acInfo('AC repair'),rows:Object.keys(AC_FAULTP).map(function(k){return R(k,AC_FAULTP[k],AC_FAULTP[k],us.some(function(u){return u.issue==='AC repair'&&u.fault===k}))}),note:'The repair itself is quoted after the professional inspects, and you approve it before any work starts.'});
-    out.push({h:'Gas refill and check-up (per AC)',info:acInfo('Gas refill and check-up'),rows:[R('Split or window AC',AC_GASP,AC_GASP,us.some(function(u){return u.issue==='Gas refill and check-up'}))]});
-    out.push({h:'Installation (per AC)',info:acInfo('Installation'),rows:['Split','Window'].map(function(t){return R(t+' AC',AC_INSTP[t],AC_INSTP[t],us.some(function(u){return u.issue==='Installation'&&u.type===t}))})});
-    out.push({h:'Uninstallation (per AC)',info:acInfo('Uninstallation'),rows:['Split','Window'].map(function(t){return R(t+' AC',AC_UNINP[t],AC_UNINP[t],us.some(function(u){return u.issue==='Uninstallation'&&u.type===t}))})});
+    out.push({h:'AC repair: inspection visit fee',info:acInfo('AC repair'),rows:Object.keys(AC_FAULTP).map(function(k){return T(R(k,AC_FAULTP[k],AC_FAULTP[k],us.some(function(u){return u.issue==='AC repair'&&u.fault===k})),function(){acPick(function(u){return u.issue==='AC repair'&&u.fault===k},function(u){u.issue='AC repair';u.fault=k})})}),note:'The repair itself is quoted after the professional inspects, and you approve it before any work starts.'});
+    out.push({h:'Gas refill and check-up (per AC)',info:acInfo('Gas refill and check-up'),rows:[T(R('Split or window AC',AC_GASP,AC_GASP,us.some(function(u){return u.issue==='Gas refill and check-up'})),function(){acPick(function(u){return u.issue==='Gas refill and check-up'},function(u){u.issue='Gas refill and check-up'})})]});
+    out.push({h:'Installation (per AC)',info:acInfo('Installation'),rows:['Split','Window'].map(function(t){return T(R(t+' AC',AC_INSTP[t],AC_INSTP[t],us.some(function(u){return u.issue==='Installation'&&u.type===t})),function(){acPick(function(u){return u.issue==='Installation'&&u.type===t},function(u){u.issue='Installation';u.type=t})})})});
+    out.push({h:'Uninstallation (per AC)',info:acInfo('Uninstallation'),rows:['Split','Window'].map(function(t){return T(R(t+' AC',AC_UNINP[t],AC_UNINP[t],us.some(function(u){return u.issue==='Uninstallation'&&u.type===t})),function(){acPick(function(u){return u.issue==='Uninstallation'&&u.type===t},function(u){u.issue='Uninstallation';u.type=t})})})});
     return out;
   }
   if(S.cat!=='clean')return out;
   var j=a.job;
   var t=(a.htype==='Flat'||!a.htype)?'Flat':'Bungalow';
-  function fh(f){var rows=[];fhBhks(a.htype).forEach(function(b){var r=FH[t][f][b];if(r)rows.push(R(b,r[0],r[0],a.bhk===b&&a.furn===f,r[1],clInfo('Full home cleaning')))});return rows}
-  function sofaRows(on){return SEATS.map(function(x){var p=sofaP(x)[0];return R(x,p,p,on===x,sofaP(x)[2],clInfo('Sofa'))})}
-  function appRows(on){return Object.keys(APP).map(function(k){return R(k.replace(/^Fridge, /,'Fridge: '),APP[k][0],APP[k][0],on&&on.indexOf(k)>-1,APP[k][2],clInfo(k))})}
+  function fh(f){var rows=[];fhBhks(a.htype).forEach(function(b){var r=FH[t][f][b];if(r)rows.push(T(R(b,r[0],r[0],a.bhk===b&&a.furn===f,r[1],clInfo('Full home cleaning')),function(){S.ans.htype=S.ans.htype||'Flat';S.ans.bhk=b;S.ans.furn=f}))});return rows}
+  function sofaRows(on,set){return SEATS.map(function(x){var p=sofaP(x)[0];return T(R(x,p,p,on===x,sofaP(x)[2],clInfo('Sofa')),function(){set(x)})})}
+  function appRows(on){return Object.keys(APP).map(function(k){return T(R(k.replace(/^Fridge, /,'Fridge: '),APP[k][0],APP[k][0],on&&on.indexOf(k)>-1,APP[k][2],clInfo(k)),function(){tg('fapps',k)})})}
   if(!j){
     var allFH=[];Object.keys(FH).forEach(function(ty){Object.keys(FH[ty]).forEach(function(f){allFH=allFH.concat(vals(FH[ty][f]))})});
     var sc=rngOf(vals(SOFA_T).concat(vals(DT_T),vals(MATT_P),vals(OTHER_P),CARPET_P.map(function(x){return x[0]})));
@@ -1894,7 +1898,7 @@ function catGroups(){
     var ap=rngOf(vals(APP));
     var mn=rngOf(vals(MINI_T).concat(FAN_T.map(function(x){return x[0]})));
     var fa=rngOf(allFH);
-    out.push({h:'Prices by type of job (pick one above to see exact prices)',rows:[R('Full home cleaning',fa[0],fa[1]),R('Sofa & carpet',sc[0],sc[1]),R('Kitchen',kt[0],kt[1]),R('Bathroom',bt[0],bt[1]),R('Appliances',ap[0],ap[1]),R('Mini services',mn[0],mn[1])]});
+    out.push({h:'Prices by type of job (pick one above to see exact prices)',rows:[T(R('Full home cleaning',fa[0],fa[1]),function(){S.ans.job='Full home'}),T(R('Sofa & carpet',sc[0],sc[1]),function(){S.ans.job='Sofa & carpet'}),T(R('Kitchen',kt[0],kt[1]),function(){S.ans.job='Kitchen'}),T(R('Bathroom',bt[0],bt[1]),function(){S.ans.job='Bathroom'}),T(R('Appliances',ap[0],ap[1]),function(){S.ans.job='Appliances'}),T(R('Mini services',mn[0],mn[1]),function(){S.ans.job='Mini services'})]});
     return out;
   }
   if(j==='Full home'){
@@ -1902,45 +1906,45 @@ function catGroups(){
     if(a.furn!=='Unfurnished')out.push({h:'Full home cleaning, furnished',rows:fh('Furnished')});
     if(a.furn==='Furnished'){
       out.push({h:'Add-on: appliance cleaning (each)',rows:appRows(a.fapps&&a.fapps.map(function(x){return x}))});
-      out.push({h:'Add-on: sofa cleaning',rows:sofaRows(a.fsofa)});
-      out.push({h:'Add-on: mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return R(x,MATT_P[x][0],MATT_P[x][0],(a.fmat||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress'))})});
+      out.push({h:'Add-on: sofa cleaning',rows:sofaRows(a.fsofa,function(x){S.ans.fsofa=x})});
+      out.push({h:'Add-on: mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return T(R(x,MATT_P[x][0],MATT_P[x][0],(a.fmat||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress')),function(){tg('fmat',x)})})});
     }
     return out;
   }
   if(j==='Sofa & carpet'){
     var it=a.sc||[],all=!it.length;
-    if(all||it.indexOf('Sofa')>-1)out.push({h:'Sofa cleaning, by seater',rows:sofaRows(a.sofa)});
-    if(all||it.indexOf('Carpet')>-1)out.push({h:'Carpet cleaning, by size',rows:CARPETS.map(function(c,i){return R(c,CARPET_P[i][0],CARPET_P[i][0],a.carpet===c,CARPET_P[i][2],clInfo('Carpet'))})});
-    if(all||it.indexOf('Dining table')>-1)out.push({h:'Dining table cleaning, by seater',rows:DSEATS.map(function(x){var p=dtP(x)[0];return R(x,p,p,a.dtable===x,dtP(x)[2],clInfo('Dining table'))})});
-    if(all||it.indexOf('Mattress')>-1)out.push({h:'Mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return R(x,MATT_P[x][0],MATT_P[x][0],(a.mattress||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress'))})});
-    if(all||it.indexOf('Other furniture')>-1)out.push({h:'Other furniture cleaning',rows:OTHERS.map(function(x){return R(x,OTHER_P[x][0],OTHER_P[x][0],(a.other||[]).indexOf(x)>-1,OTHER_P[x][2],clInfo('Other furniture'))})});
+    if(all||it.indexOf('Sofa')>-1)out.push({h:'Sofa cleaning, by seater',rows:sofaRows(a.sofa,function(x){ad('sc','Sofa');S.ans.sofa=x})});
+    if(all||it.indexOf('Carpet')>-1)out.push({h:'Carpet cleaning, by size',rows:CARPETS.map(function(c,i){return T(R(c,CARPET_P[i][0],CARPET_P[i][0],a.carpet===c,CARPET_P[i][2],clInfo('Carpet')),function(){ad('sc','Carpet');S.ans.carpet=c})})});
+    if(all||it.indexOf('Dining table')>-1)out.push({h:'Dining table cleaning, by seater',rows:DSEATS.map(function(x){var p=dtP(x)[0];return T(R(x,p,p,a.dtable===x,dtP(x)[2],clInfo('Dining table')),function(){ad('sc','Dining table');S.ans.dtable=x})})});
+    if(all||it.indexOf('Mattress')>-1)out.push({h:'Mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return T(R(x,MATT_P[x][0],MATT_P[x][0],(a.mattress||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress')),function(){ad('sc','Mattress');tg('mattress',x)})})});
+    if(all||it.indexOf('Other furniture')>-1)out.push({h:'Other furniture cleaning',rows:OTHERS.map(function(x){return T(R(x,OTHER_P[x][0],OTHER_P[x][0],(a.other||[]).indexOf(x)>-1,OTHER_P[x][2],clInfo('Other furniture')),function(){ad('sc','Other furniture');tg('other',x)})})});
     return out;
   }
   if(j==='Kitchen'){
-    var rows=[R('Kitchen cleaning, cabinet exterior only',KOPTS['Cabinet exterior only'][0],KOPTS['Cabinet exterior only'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior only',KOPTS['Cabinet exterior only'][2]),
-      R('Kitchen cleaning, cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][0],KOPTS['Cabinet exterior and interior'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][2]),
-      R('Chimney cleaning',KFIX['Chimney cleaning'][0],KFIX['Chimney cleaning'][0],a.kjob==='Chimney cleaning',KFIX['Chimney cleaning'][2]),
-      R('Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][0],KFIX['Chimney and stove cleaning'][0],a.kjob==='Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][2])];
-    FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];rows.push(R('Fridge cleaning, '+f.toLowerCase(),p,p,a.kjob==='Fridge cleaning'&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2]))});
+    var rows=[T(R('Kitchen cleaning, cabinet exterior only',KOPTS['Cabinet exterior only'][0],KOPTS['Cabinet exterior only'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior only',KOPTS['Cabinet exterior only'][2]),function(){S.ans.kjob='Kitchen cleaning';S.ans.kopt='Cabinet exterior only'}),
+      T(R('Kitchen cleaning, cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][0],KOPTS['Cabinet exterior and interior'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][2]),function(){S.ans.kjob='Kitchen cleaning';S.ans.kopt='Cabinet exterior and interior'}),
+      T(R('Chimney cleaning',KFIX['Chimney cleaning'][0],KFIX['Chimney cleaning'][0],a.kjob==='Chimney cleaning',KFIX['Chimney cleaning'][2]),function(){S.ans.kjob='Chimney cleaning'}),
+      T(R('Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][0],KFIX['Chimney and stove cleaning'][0],a.kjob==='Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][2]),function(){S.ans.kjob='Chimney and stove cleaning'})];
+    FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];rows.push(T(R('Fridge cleaning, '+f.toLowerCase(),p,p,a.kjob==='Fridge cleaning'&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2]),function(){S.ans.kjob='Fridge cleaning';S.ans.ftype=f}))});
     out.push({h:'Kitchen jobs',rows:rows});
     return out;
   }
   if(j==='Bathroom'){
     BJOBS.forEach(function(bj){if(a.btype&&a.btype!==bj)return;
-      out.push({h:bj+', by number of bathrooms',rows:BP[bj].map(function(r,i){return R((i+1)+(i?' bathrooms':' bathroom'),r[0],r[0],a.btype===bj&&a.nb===String(i+1),r[1],clInfo(bj))})})});
+      out.push({h:bj+', by number of bathrooms',rows:BP[bj].map(function(r,i){return T(R((i+1)+(i?' bathrooms':' bathroom'),r[0],r[0],a.btype===bj&&a.nb===String(i+1),r[1],clInfo(bj)),function(){S.ans.btype=bj;S.ans.nb=String(i+1)})})})});
     return out;
   }
   if(j==='Appliances'){
     var ar=[];APPJOB.forEach(function(x){
-      if(x==='Fridge')FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];ar.push(R('Fridge: '+f.toLowerCase(),p,p,(a.apps||[]).indexOf('Fridge')>-1&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2],clInfo('Fridge')))});
-      else ar.push(R(x,APP[x][0],APP[x][0],(a.apps||[]).indexOf(x)>-1,APP[x][2],clInfo(x)))});
+      if(x==='Fridge')FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];ar.push(T(R('Fridge: '+f.toLowerCase(),p,p,(a.apps||[]).indexOf('Fridge')>-1&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2],clInfo('Fridge')),function(){ad('apps','Fridge');S.ans.ftype=f}))});
+      else ar.push(T(R(x,APP[x][0],APP[x][0],(a.apps||[]).indexOf(x)>-1,APP[x][2],clInfo(x)),function(){tg('apps',x)}))});
     out.push({h:'Appliance cleaning (each)',rows:ar});
     return out;
   }
   if(j==='Mini services'){
     var mr=[];MINIOPTS.forEach(function(x){
-      if(x==='Ceiling fan cleaning')FAN_T.forEach(function(f,i){mr.push(R('Ceiling fan cleaning, '+(i+1)+(i?' fans':' fan'),f[0],f[0],(a.mini||[]).indexOf(x)>-1&&a.nfan===String(i+1),f[1],clInfo(x)))});
-      else mr.push(R(x,MINI_T[x][0],MINI_T[x][0],(a.mini||[]).indexOf(x)>-1,MINI_T[x][1],clInfo(x)))});
+      if(x==='Ceiling fan cleaning')FAN_T.forEach(function(f,i){mr.push(T(R('Ceiling fan cleaning, '+(i+1)+(i?' fans':' fan'),f[0],f[0],(a.mini||[]).indexOf(x)>-1&&a.nfan===String(i+1),f[1],clInfo(x)),function(){ad('mini','Ceiling fan cleaning');S.ans.nfan=String(i+1)}))});
+      else mr.push(T(R(x,MINI_T[x][0],MINI_T[x][0],(a.mini||[]).indexOf(x)>-1,MINI_T[x][1],clInfo(x)),function(){tg('mini',x)}))});
     out.push({h:'Mini services',rows:mr});
     return out;
   }
@@ -1953,7 +1957,7 @@ function chooserGroups(){
   S.cat='clean';S.ans={};var cl=sp(catGroups().concat(catGroupsFor({job:'Full home'}),catGroupsFor({job:'Sofa & carpet'})));
   S.cat=keep;S.ans=keepAns;
   var sl=rngOf(PRICE_ROWS.map(function(r){return r[6]}).filter(function(v){return typeof v==='number'&&v>0}));
-  return [{h:'Prices by type of job (pick one above to see exact prices)',rows:[R('AC service',ac[0],ac[1]),R('Home cleaning',cl[0],cl[1]),R('Salon at home',sl[0],sl[1])]}];
+  return [{h:'Prices by type of job (pick one above to see exact prices)',rows:[T(R('AC service',ac[0],ac[1]),function(){S.cat='ac';S.ans={}}),T(R('Home cleaning',cl[0],cl[1]),function(){S.cat='clean';S.ans={}}),T(R('Salon at home',sl[0],sl[1]),function(){S.cat='salon';S.ans={}})]}];
 }
 function catGroupsFor(ans){var k=S.ans;S.ans=ans;var g=catGroups();S.ans=k;return g}
 function priceSection(groups){
@@ -1963,12 +1967,19 @@ function priceSection(groups){
   d.addEventListener('toggle',function(){PRICES_OPEN=d.open});
   d.appendChild(el('summary',null,'See prices'));
   var body=el('div','pbody');
-  body.appendChild(el('small',null,'Prices are illustrative and can change. Your Job Card shows the total for what you pick.'));
+  var tapAny=groups.some(function(g){return g.rows.some(function(x){return x.act})});
+  body.appendChild(el('small',null,'Prices are illustrative and can change.'+(tapAny?' Tap a row to pick it.':'')+' Your Job Card shows the total for what you pick.'));
   groups.forEach(function(g){
     body.appendChild(el('b',null,g.h));
     g.rows.forEach(function(x){
       var inf=x.info||g.info||clInfo(x.n),key='p|'+g.h+'|'+x.n;
-      var row=el('div','prow'+(x.on?' on':''));
+      var row=el('div','prow'+(x.on?' on':'')+(x.act?' tap':''));
+      if(x.act){row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-pressed',x.on?'true':'false');
+        (function(row,x){
+          function doit(){var sc=$('.screen.on'),top=sc?sc.scrollTop:0;x.act();renderQs();if(sc)sc.scrollTop=top}
+          row.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.ibtn'))return;doit()});
+          row.addEventListener('keydown',function(e){if(e.target!==row)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();doit()}});
+        })(row,x);}
       var nm=el('span','pn');nm.appendChild(el('span',null,x.n));
       if(inf)nm.appendChild(iBtn(!!INFO_OPEN[key],function(){INFO_OPEN[key]=!INFO_OPEN[key];renderQs()}));
       row.appendChild(nm);
@@ -1982,6 +1993,26 @@ function priceSection(groups){
   return d;
 }
 
+function pick(q,o){
+  if(q.k==='units'){S.ans.units=o;syncAcs();return}
+  if(q.multi){var a=(S.ans[q.k]||[]).slice();var i=a.indexOf(o);if(i>-1)a.splice(i,1);else a.push(o);S.ans[q.k]=a}
+  else S.ans[q.k]=o;
+  if(q.k==='who'&&S.ans.svc)S.ans.svc=S.ans.svc.filter(function(x){return SVL[o].indexOf(x)>-1});
+  if(q.k==='wsec')S.ans.svc=[];
+  if(q.k==='msec'||q.k==='mtier'||q.k==='mst'||q.k==='who'){S.ans.mcat=[];S.ans.msc=[];Object.keys(S.ans).forEach(function(k){if(/^m[ivsx]:/.test(k))delete S.ans[k]})}
+  if(q.k==='ltier'){S.ans.lsv=[];S.ans.wxs=[];Object.keys(S.ans).forEach(function(k){if(/^(lss|lv|wv):/.test(k))delete S.ans[k]})}
+}
+function tg(k,v){var l=(S.ans[k]||[]).slice(),i=l.indexOf(v);if(i>-1)l.splice(i,1);else l.push(v);S.ans[k]=l}
+function ad(k,v){var l=(S.ans[k]||[]).slice();if(l.indexOf(v)<0)l.push(v);S.ans[k]=l}
+function T(r,fn){r.act=fn;return r}
+function acPick(match,set){
+  if(!S.ans.units)S.ans.units='1';syncAcs();
+  var l=S.ans.acs,u=null,i;
+  for(i=0;i<l.length;i++)if(!match(l[i])&&!l[i].issue){u=l[i];break}
+  if(!u)for(i=0;i<l.length;i++)if(!match(l[i])){u=l[i];break}
+  if(u)set(u);
+}
+function acFoam(n){S.ans.units=String(n);syncAcs();S.ans.acs.forEach(function(u){u.issue='Foam jet service'})}
 function renderQs(){
   applyWant();
   clear(qlist);
@@ -2025,16 +2056,7 @@ function renderQs(){
       var b=el('button','chip'+(on?' on':''),q.k==='who'?whoLbl(o):o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
       var cinf=chipInfo(q,o),ckey=q.k+'|'+o;
       if(cinf)b.appendChild(iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()}));
-      b.addEventListener('click',function(){
-        if(q.k==='units'){S.ans.units=o;syncAcs();renderQs();return}
-        if(q.multi){var a=(S.ans[q.k]||[]).slice();var i=a.indexOf(o);if(i>-1)a.splice(i,1);else a.push(o);S.ans[q.k]=a}
-        else S.ans[q.k]=o;
-        if(q.k==='who'&&S.ans.svc)S.ans.svc=S.ans.svc.filter(function(x){return SVL[o].indexOf(x)>-1});
-        if(q.k==='wsec')S.ans.svc=[];
-        if(q.k==='msec'||q.k==='mtier'||q.k==='mst'||q.k==='who'){S.ans.mcat=[];S.ans.msc=[];Object.keys(S.ans).forEach(function(k){if(/^m[ivsx]:/.test(k))delete S.ans[k]})}
-        if(q.k==='ltier'){S.ans.lsv=[];S.ans.wxs=[];Object.keys(S.ans).forEach(function(k){if(/^(lss|lv|wv):/.test(k))delete S.ans[k]})}
-        renderQs();
-      });
+      b.addEventListener('click',function(){pick(q,o);renderQs()});
       ch.appendChild(b);
       if(cinf&&INFO_OPEN[ckey])ch.appendChild(iPanel(cinf,chipMins(q,o)));
     });

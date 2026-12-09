@@ -772,7 +772,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     <div class="pad" style="padding-top:0">
       <div id="dn-lines"></div>
       <div class="note" style="margin-top:12px"><b>This is the end of the prototype.</b> Nothing was booked, sent or stored. The real app would create the booking here.</div>
-      <div class="fbk" id="dn-fbk"><b>After the job: was everything on this card needed? <span class="tag prev">Preview</span></b><div class="fbrow"><button type="button" class="chip" data-fb="yes">Yes, all needed</button><button type="button" class="chip" data-fb="extra">Some were extra</button></div><p id="fb-out" hidden></p></div>
+      <div class="fbk" id="dn-fbk"><b>After the job: did you need everything on this card? <span class="tag prev">Preview</span></b><div class="fbrow"><button type="button" class="chip" data-fb="yes">Yes</button><button type="button" class="chip" data-fb="extra">No, some were extra</button></div><p id="fb-out" hidden></p></div>
       <div id="dn-pros" style="margin-top:14px"></div>
       <button class="btn" type="button" id="dn-start">Start over</button>
     </div>
@@ -2577,7 +2577,7 @@ function fbReset(){$$('#dn-fbk .chip').forEach(function(b){b.classList.remove('o
 $$('#dn-fbk .chip').forEach(function(b){b.addEventListener('click',function(){
   $$('#dn-fbk .chip').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
   var o=$('#fb-out');o.hidden=false;
-  o.textContent=b.getAttribute('data-fb')==='yes'?'Thanks. Preview only, nothing is sent or stored.':'Thanks. In the real app, extras would be flagged for review. Preview only, nothing is sent or stored.';
+  o.textContent=b.getAttribute('data-fb')==='yes'?'Thanks. Preview only, nothing is sent or stored.':'Thanks. In the real app, the extras would be flagged. Preview only, nothing is sent or stored.';
 })});
 $('#dn-start').addEventListener('click',function(){S.cart=[];S.slot=null;editing=-1;S.stack=['home'];jt.value='';show('home')});
 

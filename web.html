@@ -206,7 +206,7 @@ textarea.job-in{width:100%;min-height:112px;border:1px solid #CFCFCF;border-radi
 .blk{padding:14px 16px;border-bottom:1px solid var(--line)}
 .blk:last-child{border-bottom:0}
 .fold{padding:0}.fold summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fold summary::-webkit-details-marker{display:none}.fold summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}.fold[open] summary::after{transform:rotate(-135deg)}.fold h5{margin:0 16px 6px;font-size:13px;color:var(--muted);font-weight:600}.blk.fold ul{margin:0 16px 14px}.fold ul+h5{margin-top:4px}
-#c-accept{margin-top:10px}#c-chk-blk [hidden]{display:none!important}.okline{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;font-size:14px;color:var(--ok)}.okline svg{width:18px;height:18px;fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#c-accept{margin-top:10px}.need{margin:8px 0 0;font-size:14px;font-weight:600;color:#B3261E}#c-chk-blk.flag{background:#FFF6F5;box-shadow:inset 3px 0 0 #B3261E}#c-chk-blk [hidden]{display:none!important}.okline{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;font-size:14px;color:var(--ok)}.okline svg{width:18px;height:18px;fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .blk h4{margin:0 0 8px;font-size:14px}
 .blk ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .blk li{display:flex;gap:8px;font-size:14px;align-items:flex-start}
@@ -630,7 +630,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
         <h5>Included</h5><ul id="c-in"></ul>
         <h5>Not included</h5><ul id="c-out"></ul>
       </details>
-      <div class="blk" id="c-chk-blk"><h4>Please confirm</h4><ul id="c-check"></ul><button type="button" class="btn small" id="c-accept">Accept</button><p class="okline" id="c-okline" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Confirmed</p></div>
+      <div class="blk" id="c-chk-blk"><h4>Please confirm</h4><ul id="c-check"></ul><button type="button" class="btn small" id="c-accept">Accept</button><p class="need" id="c-need" hidden>Please tap Accept to continue.</p><p class="okline" id="c-okline" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Confirmed</p></div>
       <div id="c-prom"></div>
       <div class="blk">
         <h4>Professional preference</h4>
@@ -2257,6 +2257,7 @@ function fillList(id,items,kind){
 function setConfirm(done,c){
   c=c||S.card;var has=c&&c.chk&&c.chk.length;
   $('#c-chk-blk').style.display=has?'':'none';
+  S.cardOk=!!done||!has;$('#c-need').hidden=true;$('#c-chk-blk').classList.remove('flag');
   $('#c-check').hidden=!!done;$('#c-accept').hidden=!!done;$('#c-okline').hidden=!done;
   $('#c-chk-blk').querySelector('h4').hidden=!!done;
 }
@@ -2324,7 +2325,9 @@ function proText(){
   if(S.proCustom)return 'Requested: '+S.proCustom+' (recommended by a friend, availability checked at booking)';
   return PROS[S.proPick].n+' (sample)';
 }
-$('#go-book').addEventListener('click',function(){S.card.proTxt=proText();S.card.pi=proInfo();addToCart(S.card);renderAdd(true);go('add')});
+$('#go-book').addEventListener('click',function(){
+  if(!S.cardOk){var b=$('#c-chk-blk');b.classList.add('flag');$('#c-need').hidden=false;b.scrollIntoView({block:'center',behavior:'smooth'});return}
+ S.card.proTxt=proText();S.card.pi=proInfo();addToCart(S.card);renderAdd(true);go('add')});
 $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){$('#'+b.dataset.close).classList.remove('on')})});
 
 /* ---------- Share card and friend view ---------- */

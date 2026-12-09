@@ -67,6 +67,10 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 #s-done .profix small{display:block;margin-top:4px;line-height:1.4}
 #dn-pros .profix .btn{height:auto;min-height:40px;margin-top:10px;padding:8px 12px;line-height:1.3;white-space:normal;text-align:center}
 #s-done #dn-start{margin-top:8px}
+
+.chip .cpr+.pbtn,.chip .pbtn+.ibtn{margin-left:8px}
+.ibtn.pbtn{font:700 12px/1 Inter,system-ui,sans-serif;font-style:normal}
+.pbrk .pbl{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:4px;font-size:13px}.pbrk .pbl li{display:flex;justify-content:space-between;gap:12px}.pbrk .pbl .ip{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 <style>
 /* Phone shell */
@@ -1640,8 +1644,10 @@ function acBlock(u,i,n){
     var g=el('div','q');g.appendChild(el('b',null,label));var ch=el('div','chips');
     opts.forEach(function(o){var on=u[key]===o;var b=el('button','chip'+(on?' on':''),o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
       var ainf=key==='issue'?acInfo(o):null,akey='ac|'+o;
-      if(ainf){var apx=acChipPrice(o,u);if(apx)b.appendChild(el('span','cpr',apx));b.appendChild(iBtn(!!INFO_OPEN[akey],function(){INFO_OPEN[akey]=!INFO_OPEN[akey];renderQs()}))}
+      var abrk=ainf?acBreak(o,u):null,abkey='b|'+akey;
+      if(ainf){var apx=acChipPrice(o,u);if(apx)b.appendChild(el('span','cpr',apx));if(abrk)b.appendChild(pBtn(!!INFO_OPEN[abkey],function(){INFO_OPEN[abkey]=!INFO_OPEN[abkey];renderQs()}));b.appendChild(iBtn(!!INFO_OPEN[akey],function(){INFO_OPEN[akey]=!INFO_OPEN[akey];renderQs()}))}
       b.addEventListener('click',function(){u[key]=(key==='brand'&&on)?'':o;renderQs()});ch.appendChild(b);
+      if(abrk&&INFO_OPEN[abkey])ch.appendChild(pPanel(abrk));
       if(ainf&&INFO_OPEN[akey])ch.appendChild(iPanel(ainf,null))});
     g.appendChild(ch);box.appendChild(g);
   }
@@ -1792,7 +1798,7 @@ function itRange(it){
   return pRng(ps);
 }
 function itMins(it){return it.p?it.p[2]:(it.mins||null)}
-function PPI(items){return (items||[]).map(function(it){return {n:it.n,s:it.n,m:itMins(it),r:itRange(it)}}).filter(function(x){return x.r})}
+function PPI(items){return (items||[]).map(function(it){return {n:it.n,s:it.n,m:itMins(it),r:itRange(it),it:it}}).filter(function(x){return x.r})}
 function PPV(it){
   var out=[];
   if(!it.v)return out;
@@ -1866,6 +1872,7 @@ function chipInfo(q,o){
   if(q.pp){var x=null;q.pp.forEach(function(y){if(y.n===o)x=y});return x?salonInfo(x.s,x.n!==x.s?x.n:null):null}
   if(q.k==='kjob'||q.k==='btype'||q.k==='apps'||q.k==='mini'||q.k==='sc'||q.k==='fapps')return clInfo(o);
   if(q.k==='kopt')return clInfo('Kitchen cleaning, '+o.toLowerCase());
+  if(S.cat==='clean'&&(q.k==='bhk'||q.k==='furn'))return clInfo('Full home');
   return null;
 }
 function chipMins(q,o){
@@ -1874,6 +1881,52 @@ function chipMins(q,o){
   if(q.k==='kopt'&&KOPTS[o])return KOPTS[o][2];
   if((q.k==='apps'||q.k==='fapps')&&o!=='Fridge'&&APP[o])return APP[o][2];
   if(q.k==='mini'&&MINI_T[o])return MINI_T[o][1];
+  if(S.cat==='clean'&&(q.k==='bhk'||q.k==='furn')){var bb=q.k==='bhk'?o:S.ans.bhk,ff=q.k==='furn'?o:S.ans.furn;var fr=bb&&ff?((FH[fhT()]||{})[ff]||{})[bb]:null;return fr?fr[1]:null}
+  return null;
+}
+
+function pBtn(on,fn){
+  var b=el('span','ibtn pbtn'+(on?' on':''),'₹');b.setAttribute('role','button');b.tabIndex=0;
+  b.setAttribute('aria-label','How this price range is worked out');b.setAttribute('aria-expanded',on?'true':'false');
+  function go(e){e.stopPropagation();e.preventDefault();fn()}
+  b.addEventListener('click',go);b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')go(e)});
+  return b;
+}
+function pPanel(brk){
+  var d=el('div','ipanel pbrk');d.appendChild(el('b',null,brk.t||'Why the price is a range'));
+  var u=el('ul','pbl');(brk.rows||[]).forEach(function(r){var li=el('li');li.appendChild(el('span',null,r[0]));li.appendChild(el('span','ip',r[1]));u.appendChild(li)});d.appendChild(u);
+  d.appendChild(el('p','in',brk.note||'The price depends on the option you pick. Your Job Card shows the exact amount for your choice.'));
+  return d;
+}
+function fhP(t,f,b){var r=(FH[t]&&FH[t][f]||{})[b];return r?r[0]:null}
+function fhT(){return (S.ans.htype==='Flat'||!S.ans.htype)?'Flat':'Bungalow'}
+function chipBreak(q,o){
+  var k=q.k,rows=[],i;
+  if(q.pp){var x=null;q.pp.forEach(function(y){if(y.n===o)x=y});
+    if(!x||x.r[0]===x.r[1]||!x.it||!x.it.v)return null;
+    PPV(x.it).forEach(function(v){rows.push([v.n,rg(v.r[0],v.r[1])])});
+    return rows.length>1?{t:'Price by option',rows:rows,note:'Pick the option on the next question. Your Job Card shows the exact amount.'}:null}
+  if(k==='kjob'&&o==='Kitchen cleaning'){Object.keys(KOPTS).forEach(function(n){rows.push([n,inr(KOPTS[n][0])])});return {t:'Price by option',rows:rows}}
+  if((k==='kjob'&&o==='Fridge cleaning')||((k==='apps'||k==='fapps')&&o==='Fridge')){Object.keys(APP).filter(function(n){return /^Fridge/.test(n)}).forEach(function(n){rows.push([n.replace(/^Fridge, /,''),inr(APP[n][0])])});return {t:'Price by fridge type',rows:rows}}
+  if(k==='btype'&&BP[o]){BP[o].forEach(function(r,j){rows.push([(j+1)+(j?' bathrooms':' bathroom'),inr(r[0])])});return {t:'Price by number of bathrooms',rows:rows}}
+  if(k==='mini'&&o==='Ceiling fan cleaning'){FAN_T.forEach(function(r,j){rows.push([(j+1)+(j?' fans':' fan'),inr(r[0])])});return {t:'Price by number of fans',rows:rows}}
+  if(k==='sc'){
+    if(o==='Sofa'){Object.keys(SOFA_T).forEach(function(n){rows.push([n+' seater',inr(SOFA_T[n][0])])});return {t:'Price by sofa size',rows:rows}}
+    if(o==='Carpet'){CARPETS.forEach(function(n,j){rows.push([n,inr(CARPET_P[j][0])])});return {t:'Price by carpet size',rows:rows}}
+    if(o==='Dining table'){Object.keys(DT_T).forEach(function(n){rows.push([n+' seater',inr(DT_T[n][0])])});return {t:'Price by table size',rows:rows}}
+    if(o==='Mattress'){Object.keys(MATT_P).forEach(function(n){rows.push([n,inr(MATT_P[n][0])])});return {t:'Price by bed size',rows:rows}}
+    if(o==='Other furniture'){Object.keys(OTHER_P).forEach(function(n){rows.push([n,inr(OTHER_P[n][0])])});return {t:'Price by item',rows:rows}}
+  }
+  if(S.cat==='clean'&&k==='bhk'&&!S.ans.furn){['Unfurnished','Furnished'].forEach(function(f){var v=fhP(fhT(),f,o);if(v)rows.push([f,inr(v)])});return rows.length>1?{t:'Price by furnishing',rows:rows}:null}
+  if(S.cat==='clean'&&k==='furn'&&!S.ans.bhk){fhBhks(S.ans.htype).forEach(function(b){var v=fhP(fhT(),o,b);if(v)rows.push([b,inr(v)])});return {t:'Price by home size',rows:rows}}
+  return null;
+}
+function acBreak(o,u){
+  var rows=[];
+  if(o==='Foam jet service'){for(var i=1;i<AC_FJ.length;i++)rows.push([i+(i>1?' ACs':' AC'),inr(AC_FJ[i])]);return {t:'Price by number of ACs (total)',rows:rows,note:'The more ACs you book together, the lower the price per AC.'}}
+  if(o==='AC repair'){Object.keys(AC_FAULTP).forEach(function(k){rows.push([k,inr(AC_FAULTP[k])])});return {t:'Visit fee by problem',rows:rows,note:'The repair itself is quoted after the professional inspects, and you approve it before any work starts.'}}
+  if(o==='Installation'&&!(u&&u.type)){['Split','Window'].forEach(function(t){rows.push([t+' AC',inr(AC_INSTP[t])])});return {t:'Price by AC type',rows:rows}}
+  if(o==='Uninstallation'&&!(u&&u.type)){['Split','Window'].forEach(function(t){rows.push([t+' AC',inr(AC_UNINP[t])])});return {t:'Price by AC type',rows:rows}}
   return null;
 }
 var PRICES_OPEN=false;
@@ -1989,6 +2042,8 @@ function chipPrice(q,o){
     return null;
   }
   if(k==='kopt')return KOPTS[o]?inr(KOPTS[o][0]):null;
+  if(S.cat==='clean'&&k==='bhk'){var f0=S.ans.furn;if(f0){var v0=fhP(fhT(),f0,o);return v0?inr(v0):null}var a1=fhP(fhT(),'Unfurnished',o),a2=fhP(fhT(),'Furnished',o);return a1&&a2?rg(Math.min(a1,a2),Math.max(a1,a2)):null}
+  if(S.cat==='clean'&&k==='furn'){var b0=S.ans.bhk;if(b0){var v1=fhP(fhT(),o,b0);return v1?inr(v1):null}var l=fhBhks(S.ans.htype).map(function(b){return fhP(fhT(),o,b)}).filter(Boolean);return l.length?rg(Math.min.apply(null,l),Math.max.apply(null,l)):null}
   if(k==='btype'&&BP[o])return rg(BP[o][0][0],BP[o][BP[o].length-1][0]);
   if(k==='apps'||k==='fapps'){if(o==='Fridge')return rg(APP['Fridge, single door'][0],APP['Fridge, side by side'][0]);return APP[o]?inr(APP[o][0]):null}
   if(k==='mini'){if(o==='Ceiling fan cleaning')return rg(FAN_T[0][0],FAN_T[FAN_T.length-1][0]);return MINI_T[o]?inr(MINI_T[o][0]):null}
@@ -2086,9 +2141,11 @@ function renderQs(){
       var cur=S.ans[q.k];var on=q.multi?(cur&&cur.indexOf(o)>-1):cur===o;
       var b=el('button','chip'+(on?' on':''),q.k==='who'?whoLbl(o):o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
       var cinf=chipInfo(q,o),ckey=q.k+'|'+o;
-      if(cinf){var cpx=chipPrice(q,o);if(cpx)b.appendChild(el('span','cpr',cpx));b.appendChild(iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()}))}
+      var cbrk=cinf?chipBreak(q,o):null,bkey='b|'+ckey;
+      if(cinf){var cpx=chipPrice(q,o);if(cpx)b.appendChild(el('span','cpr',cpx));if(cbrk)b.appendChild(pBtn(!!INFO_OPEN[bkey],function(){INFO_OPEN[bkey]=!INFO_OPEN[bkey];renderQs()}));b.appendChild(iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()}))}
       b.addEventListener('click',function(){pickOpt(q,o);renderQs()});
       ch.appendChild(b);
+      if(cbrk&&INFO_OPEN[bkey])ch.appendChild(pPanel(cbrk));
       if(cinf&&INFO_OPEN[ckey])ch.appendChild(iPanel(cinf,chipMins(q,o)));
     });
     g.appendChild(ch);qlist.appendChild(g);

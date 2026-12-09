@@ -342,11 +342,11 @@ textarea::selection,input::selection{background:#D9CCFA;color:var(--ink);-webkit
 .addrow .m{flex:1}.addrow b{display:block;font-size:14px}.addrow small{color:var(--muted)}
 .addbtn{height:34px;border-radius:9px;border:1px solid var(--purple);background:#fff;color:var(--purple);font-weight:600;padding:0 14px}
 .addbtn.on{background:var(--purple);color:#fff}
-.dates{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+.dates{display:flex;flex:none;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none;-ms-overflow-style:none}.dates::-webkit-scrollbar{display:none}
 .dchip{flex:0 0 auto;min-width:74px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 10px;text-align:center;font-size:13px}
 .dchip b{display:block;font-size:16px}
 .dchip.on{border-color:var(--purple);background:var(--purple-tint);color:var(--purple-ink)}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slots{display:grid;flex:none;grid-template-columns:repeat(3,1fr);gap:8px}
 .slot{height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
 .slot.on{border-color:var(--purple);background:var(--purple);color:#fff;font-weight:600}
 .slot.off{background:var(--soft);color:#A5A5A5;border-style:dashed;text-decoration:line-through}

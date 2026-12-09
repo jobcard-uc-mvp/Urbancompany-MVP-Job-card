@@ -565,7 +565,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     <div class="pad">
       <div class="aihero"><div class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></div><div><b>Job Card (AI assistant)</b><span>Tell me the job. I work out the scope and a price range, and flag what you should confirm.</span></div></div>
       <p class="h3">What can we help you with?</p>
-      <p class="sub" style="margin-bottom:12px">Describe the job in your own words. This prototype works for three services: AC service, home cleaning and salon at home.</p>
+      <p class="sub" style="margin-bottom:12px">Describe the job in your own words. This prototype works for 255 services spread across AC service, home cleaning and salon at home categories.</p>
       <div class="inwrap"><textarea class="job-in" id="job-text" placeholder="Type, or tap the mic and speak. Example: two ACs making a noise" aria-label="Describe your job"></textarea><button class="mic" type="button" id="mic" aria-label="Speak your need" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
       <div class="oos" id="oos" style="display:none" role="status"></div>
       <div class="status" id="ai-status">Checking if AI is available here...</div>
@@ -1400,7 +1400,7 @@ function showOos(t){
   var box=$('#oos');clear(box);box.style.display='block';
   var inUC=IN_UC.test(t.toLowerCase());var q=t.length>60?t.slice(0,57)+'...':t;
   box.appendChild(el('b',null,inUC?'That is in UC, but not in this prototype':'That is not something UC offers'));
-  box.appendChild(el('p',null,inUC?'This prototype builds Job Cards for three services only: AC service, home cleaning and salon at home. In the real app, "'+q+'" would be added as another category.':'I could not match "'+q+'" to a UC service, so I will not guess a scope or a price. Nothing is booked.'));
+  box.appendChild(el('p',null,inUC?'This prototype builds Job Cards for 255 services across three categories only: AC service, home cleaning and salon at home. In the real app, "'+q+'" would be added as another category.':'I could not match "'+q+'" to a UC service, so I will not guess a scope or a price. Nothing is booked.'));
   box.appendChild(el('p',null,'You can try one of these instead:'));
   var ch=el('div','chips');
   ['Two ACs making a noise','Deep clean my 3 BHK flat','Haircut and facial at home'].forEach(function(x){var c=el('button','chip',x);c.type='button';c.addEventListener('click',function(){jt.value=x;goQ.disabled=false;hideOos()});ch.appendChild(c)});
@@ -1957,7 +1957,7 @@ function renderQs(){
   applyWant();
   clear(qlist);
   if(!S.cat){
-    qnote.textContent='This prototype covers three jobs. Pick the closest one.';
+    qnote.textContent='This prototype covers three categories. Pick the closest one.';
     var g=el('div','q'),ch=el('div','chips');
     Object.keys(CATS).forEach(function(k){var c=el('button','chip',CATS[k].label);c.type='button';c.addEventListener('click',function(){S.cat=k;S.ans={};renderQs()});ch.appendChild(c)});
     g.appendChild(el('b',null,'Which job is this?'));g.appendChild(ch);qlist.appendChild(g);var ps0=priceSection(chooserGroups());if(ps0)qlist.appendChild(ps0);tidyChips(qlist);goCard.disabled=true;return;

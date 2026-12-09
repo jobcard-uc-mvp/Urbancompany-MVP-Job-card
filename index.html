@@ -1037,8 +1037,8 @@ function QSF(cat){
 }
 /* price lines for extras: returns {lo,hi,mn,lines} */
 function extrasOf(a){
-  var o={lo:0,hi:0,mn:0,lines:[]};
-  function add(lbl,p){o.lo+=p[0];o.hi+=p[1];o.mn+=p[2];o.lines.push(lbl)}
+  var o={lo:0,hi:0,mn:0,lines:[],prices:[]};
+  function add(lbl,p){o.lo+=p[0];o.hi+=p[1];o.mn+=p[2];o.lines.push(lbl);o.prices.push(rg(p[0],p[1]))}
   if(a.job==='Full home'){
     (a.fapps||[]).forEach(function(x){add(x+' cleaning',APP[x])});
     if(a.fsofa&&a.fsofa!=='None')add('Sofa cleaning, '+a.fsofa,sofaP(a.fsofa));
@@ -1054,11 +1054,11 @@ function extrasOf(a){
   return o;
 }
 function cleanOther(a){
-  var lo,hi,tag='Fixed',title,inc,exc,mn,chk=[],why,note;
+  var lo,hi,tag='Fixed',title,inc,exc,mn,chk=[],why,note,its=null,ipr=null;
   if(a.job==='Sofa & carpet'){
     var ex=extrasOf(a);lo=ex.lo;hi=ex.hi;mn=ex.mn+30;
     var nm=(a.sc||[]).map(function(x){return x.toLowerCase()});title=(nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm[nm.length-1]:nm[0])+' cleaning';title=title.charAt(0).toUpperCase()+title.slice(1);
-    inc=ex.lines.slice();exc=['Items not selected','Stain removal beyond standard treatment','Repair of damaged upholstery'];
+    inc=ex.lines.slice();its=ex.lines.slice();ipr=ex.prices.slice();exc=['Items not selected','Stain removal beyond standard treatment','Repair of damaged upholstery'];
     why=['Each item has its own fixed price by size, so I added up the ones you picked.','I only included the items you named.'];
     note='Each item has a fixed price for its size. No extra charge for this scope.';
     chk.push('Confirm the items: '+ex.lines.join('; ')+'.');
@@ -1078,15 +1078,15 @@ function cleanOther(a){
     note='The price is set before you book. No extra charge for this scope.';
     chk.push('Confirm the number of bathrooms: '+n+'.');
   }else if(a.job==='Mini services'){
-    lo=0;mn=0;inc=[];
-    (a.mini||[]).forEach(function(x){if(x==='Ceiling fan cleaning'){var nf=parseInt(a.nfan,10)||1,fr=FAN_T[nf-1];lo+=fr[0];mn+=fr[1];inc.push('Ceiling fan cleaning, '+nf+' fan'+(nf>1?'s':''))}else{var m=MINI_T[x];lo+=m[0];mn+=m[1];inc.push(x)}});
+    lo=0;mn=0;inc=[];its=[];ipr=[];
+    (a.mini||[]).forEach(function(x){if(x==='Ceiling fan cleaning'){var nf=parseInt(a.nfan,10)||1,fr=FAN_T[nf-1];lo+=fr[0];mn+=fr[1];inc.push('Ceiling fan cleaning, '+nf+' fan'+(nf>1?'s':''));its.push(inc[inc.length-1]);ipr.push(inr(fr[0]))}else{var m=MINI_T[x];lo+=m[0];mn+=m[1];inc.push(x);its.push(x);ipr.push(inr(m[0]))}});
     hi=lo;title='Mini services: '+(a.mini||[]).length+' item'+((a.mini||[]).length>1?'s':'');if((a.mini||[]).length===1)title=inc[0];
     exc=['Items not selected','Repairs or part replacement'];
     why=['Each small job has its own fixed price, so I added up the ones you picked.','I only included the services you named.'];
     note='Each service has a fixed price. No extra charge for this scope.';
     chk.push('Confirm the services: '+inc.join('; ')+'.');
   }else{
-    var ap=a.apps;lo=0;mn=0;inc=[];ap.forEach(function(x){var q=APP[appKey(x,a)];lo+=q[0];mn+=q[2];inc.push((x==='Fridge'?'Fridge ('+String(a.ftype||'').toLowerCase()+')':x)+': inside and outside cleaning')});hi=lo;
+    var ap=a.apps;lo=0;mn=0;inc=[];its=[];ipr=[];ap.forEach(function(x){var q=APP[appKey(x,a)];lo+=q[0];mn+=q[2];its.push(x==='Fridge'?'Fridge ('+String(a.ftype||'').toLowerCase()+')':x);ipr.push(inr(q[0]));inc.push((x==='Fridge'?'Fridge ('+String(a.ftype||'').toLowerCase()+')':x)+': inside and outside cleaning')});hi=lo;
     title='Appliance cleaning: '+ap.map(function(x){return x==='Fridge'?'fridge ('+String(a.ftype||'').toLowerCase()+')':x}).join(', ');
     exc=['Repairs or part replacement','Gas refill or servicing of the machine'];
     why=['Each appliance has its own fixed price, so I added up the ones you picked.','I only included the appliances you named.'];
@@ -1094,7 +1094,7 @@ function cleanOther(a){
     chk.push('Confirm the appliances: '+ap.join(', ')+'.');
   }
   if(!S.photo&&!S.video)chk.push('No photo or video added. It helps the professional prepare.');
-  return {kicker:'Home cleaning',title:title,sum:'',low:lo,high:hi,tag:tag,note:note,inc:inc,exc:exc,time:'About '+mins(mn),priceText:rg(lo,hi),why:why,chk:chk,mins:mn};
+  return {kicker:'Home cleaning',title:title,sum:'',items:its,iprice:ipr,nsvc:(its&&its.length>1)?its.length:undefined,low:lo,high:hi,tag:tag,note:note,inc:inc,exc:exc,time:'About '+mins(mn),priceText:rg(lo,hi),why:why,chk:chk,mins:mn};
 }
 var WSECS=['Salon for women','Spa for women','Hair studio for women'];
 var SALON_W=['Facial','Waxing','Threading','Manicure','Pedicure'];
@@ -2221,6 +2221,7 @@ function buildCardRaw(){
     c={why:['Urban Company sets one price for each home type, size and furnishing, so I used that.','Add-ons you picked, such as a sofa or a fridge, are added at their own fixed prices.'],chk:chk2,kicker:'Home deep cleaning',title:a.bhk+' '+(a.htype||'Flat').toLowerCase()+', '+a.furn.toLowerCase(),sum:'',low:lo,high:hi,tag:'Fixed',
        note:'The price is set before you book. No extra charge for this scope.',mins:fmn,
        inc:['Floors, windows and balconies','Kitchen and bathroom deep scrub','Dusting of fans, lights and shelves'].concat(xo.lines),exc:['Carpet shampoo','Items not selected above','Pest control'],time:'About '+hrs,priceText:rg(lo,hi)};
+    if(xo.lines.length){c.items=['Home deep cleaning, '+c.title].concat(xo.lines);c.iprice=[rg(fh[0],fh[0])].concat(xo.prices);c.nsvc=c.items.length}
   }else{
     if(a.who==='Woman'&&a.wsec===WSECS[0]){
       var wpk=waxPicks(a),spk=subPicks(a),sdone={};spk.forEach(function(x){sdone[x.svc]=1});(spk.done||[]).forEach(function(x){sdone[x]=1});var lp=LSAL[a.ltier].filter(function(x){return (a.lsv||[]).indexOf(x.n)>-1&&!(wpk.length&&x.n===WAXN&&a.ltier==='Luxe')&&!sdone[x.n]}),ll=0,lh=0,lm=0,lin=[],lip=[];lp.forEach(function(x){ll+=x.p[0];lh+=x.p[1];lm+=x.p[2];lin.push(x.n);lip.push(rg(x.p[0],x.p[1]))});

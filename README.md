@@ -17,9 +17,9 @@ A customer describes a home-service job in their own words ("two ACs making a no
 - **Photo or video (optional):** AC and cleaning jobs let a customer add a photo and a short video. Both stay on the device, nothing is uploaded, and they show on the Job Card.
 - **See prices:** a collapsible list at the bottom of the questions page shows the prices for that job (AC service, home cleaning, salon, spa, hair and waxing), so a customer can check them before asking for the Job Card. It reads the same price tables the Job Card uses.
 - **Included and not included (i icon):** every service on the questions page, in the choices and in the price list, has an i icon that opens what is included, what is not, and about how long it takes. A customer sees this before the Job Card is created. All included and not-included wording is example text written for the prototype, not taken from the Urban Company app, and every panel and the Job Card say so with a small label.
-- **After-job question (preview):** the confirmation page asks "Was everything on this card needed?". It is a preview of a real-test measure for the not-nudging guardrail. Nothing is sent or stored.
+- **After-job question (preview):** the confirmation page asks "Did you need everything on this card?" with Yes or No, some were extra. It is a preview of a real-test measure for the not-nudging guardrail. Nothing is sent or stored.
 
-Three job types are covered: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).
+The prototype covers **255 services** across three categories: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).
 
 ## Rules this MVP follows
 

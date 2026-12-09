@@ -169,6 +169,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .pchip.first{border-color:var(--purple);background:var(--purple-tint);color:var(--purple-ink);font-weight:600}
 textarea.job-in{width:100%;min-height:112px;border:1px solid #CFCFCF;border-radius:12px;padding:12px;font:inherit;font-size:16px;resize:vertical;background:#fff}
 .status{font-size:12px;color:var(--muted);margin:8px 0 14px}
+.xtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#FFF3D6;color:#7A5200;border:1px solid #F0D898;font:600 10px/1.5 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;vertical-align:middle;white-space:nowrap}
 .ibtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;margin-left:auto;border:1.5px solid #9A9A9A;border-radius:50%;font:italic 700 12px/1 Georgia,serif;color:#555;background:#fff;cursor:pointer}
 .ibtn.on{border-color:var(--purple);color:var(--purple-ink);background:var(--purple-tint)}
 .ibtn:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
@@ -637,8 +638,8 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <div class="price"><span class="amt" id="c-amt"></span><span class="pill" id="c-pill"></span><p id="c-tagnote"></p><p id="c-time"></p></div>
       <div class="blk why"><h4>Why I chose this</h4><ul id="c-why"></ul></div>
       <div class="blk" id="c-photo-blk" style="display:none"><h4>Your photo</h4><img class="photoin" id="c-photo" alt="Photo you added"></div>
-      <div class="blk"><h4>Included</h4><ul id="c-in"></ul></div>
-      <div class="blk"><h4>Not included</h4><ul id="c-out"></ul></div>
+      <div class="blk"><h4>Included <span class="xtag" title="Example wording written for this prototype. It is not taken from the Urban Company app.">Example, not from the UC app</span></h4><ul id="c-in"></ul></div>
+      <div class="blk"><h4>Not included <span class="xtag" title="Example wording written for this prototype. It is not taken from the Urban Company app.">Example, not from the UC app</span></h4><ul id="c-out"></ul></div>
       <div class="blk"><h4>Please confirm</h4><ul id="c-check"></ul></div>
       <div id="c-prom"></div>
       <div class="blk">
@@ -1809,7 +1810,7 @@ function salonInfo(svc,variant){
   else if(/massage|therapy|reflexology|scrub|polish|abhyanga|potli|nirvana|aromatherapy|stretch|hot bed/.test(l))t='Massage or treatment for the time you pick';
   var inc=['The service as named: '+svc+(variant?', '+variant:'')];
   if(t)inc.push(t);
-  return {inc:inc,exc:x,note:'Typical for this service. Your professional confirms the details on the day.'};
+  return {inc:inc,exc:x,note:'Your professional confirms the details on the day.'};
 }
 var INFO_OPEN={};
 function iBtn(on,fn){
@@ -1822,9 +1823,9 @@ function iBtn(on,fn){
 function iPanel(inf,m){
   var d=el('div','ipanel');
   var tt=m?'About '+mins(m):inf.t;if(tt)d.appendChild(el('p','it','Time: '+tt));
-  function lst(h,a){d.appendChild(el('b',null,h));var u=el('ul');(a||[]).forEach(function(x){u.appendChild(el('li',null,x))});d.appendChild(u)}
+  function lst(h,a){var hb=el('b',null,h+' ');hb.appendChild(el('span','xtag','Example, not from the UC app'));d.appendChild(hb);var u=el('ul');(a||[]).forEach(function(x){u.appendChild(el('li',null,x))});d.appendChild(u)}
   lst('Included',inf.inc);lst('Not included',inf.exc);
-  if(inf.note)d.appendChild(el('p','in',inf.note));
+  d.appendChild(el('p','in','Example scope written for this prototype. It is not taken from the Urban Company app.'+(inf.note?' '+inf.note:'')));
   return d;
 }
 function chipInfo(q,o){

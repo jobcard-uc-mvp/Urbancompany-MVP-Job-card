@@ -2459,9 +2459,9 @@ function renderAdd(reset){
   $('#add-q').textContent='Do you want to add another service? You can add one in '+(CATLBL[last.cat]||'the same category')+' or in another category.';
   var cl=$('#add-cart');clear(cl);
   S.cart.forEach(function(c,i){
-    var r=el('div','cartrow');var m=el('div','m');m.appendChild(el('b',null,(S.cart.length>1?(i+1)+'. ':'')+c.title));m.appendChild(el('small',null,rangeText(c)+', '+c.time));r.appendChild(m);
+    var r=el('div','cartrow');var m=el('div','m');m.appendChild(el('b',null,(S.cart.length>1?(i+1)+'. ':'')+(c.kicker||c.title)));m.appendChild(el('small',null,'Total '+rangeText(c)+', '+c.time));r.appendChild(m);
     r.appendChild(el('span','pill '+c.tag,tagLabel(c)));
-    if(c.items&&c.items.length>1){var ul=el('ul','citems');c.items.forEach(function(t,k){var li=el('li');li.appendChild(el('span',null,t));if(c.iprice&&c.iprice[k])li.appendChild(el('span','ip',c.iprice[k]));ul.appendChild(li)});r.appendChild(ul)}
+    var ul=el('ul','citems');if(c.items&&c.items.length>1){c.items.forEach(function(t,k){var li=el('li');li.appendChild(el('span',null,t));if(c.iprice&&c.iprice[k])li.appendChild(el('span','ip',c.iprice[k]));ul.appendChild(li)})}else{var li1=el('li');li1.appendChild(el('span',null,c.title));li1.appendChild(el('span','ip',c.mixed?inr(c.fixedAmt)+' + '+inr(c.feeAmt)+' visit fee':rg(c.low,c.high)+(feeLbl(c)?' visit fee':'')));ul.appendChild(li1)}r.appendChild(ul);
     if(S.cart.length>1){var x=el('button','xbtn','Remove');x.type='button';x.addEventListener('click',function(){S.cart.splice(i,1);S.slot=null;renderAdd()});r.appendChild(x)}
     cl.appendChild(r);
   });

@@ -33,7 +33,7 @@ The prototype covers **255 services** across three categories: **AC service and 
 All prices are **typed in by hand from the public Urban Company app** and stored as fixed tables in the page. The AI never produces a price. Prices were checked against the three price sheets used to build the tables (salon and spa, AC, cleaning).
 
 - Salon and spa: one fixed price per service and option.
-- AC: foam jet service by number of ACs (1 to 9), gas refill, installation and uninstallation (split or window), and an inspection visit fee by fault for repairs.
+- AC: foam jet service by number of ACs (1 to 9), installation and uninstallation (split or window), and an inspection visit fee for repairs (by fault) and for gas refill. Repairs and gas refills are quoted after inspection. When a job mixes fixed and inspection work, the Job Card shows the fixed price and the visit fee as two separate prices. The gas refill visit fee is an assumption, set equal to the lowest repair visit fee.
 - Cleaning: full home by home type, size and furnishing; bathrooms (1 to 6); kitchen; chimney; fridge; small appliances; mini services; sofa, carpet, dining table, mattress and other furniture.
 - Where Urban Company shows "starts at" because options are still to be chosen, the Job Card only shows a price after every option is chosen, so the price is always final.
 - Anything that is an assumption is labelled on screen as an assumption.

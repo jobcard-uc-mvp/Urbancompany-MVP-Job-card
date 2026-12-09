@@ -289,7 +289,7 @@ textarea::selection,input::selection{background:#D9CCFA;color:var(--ink);-webkit
 .bubble{background:var(--soft);border-radius:4px 16px 16px 16px;padding:12px 14px;font-size:15px;margin-bottom:14px;display:flex;gap:10px}
 .bubble .spark{flex:0 0 28px;height:28px;border-radius:9px}.bubble .spark svg{width:16px;height:16px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
-.citems{order:3;flex-basis:100%;list-style:none;margin:2px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:grid;gap:5px;font-size:13px;color:#454545}.citems li{display:flex;justify-content:space-between;gap:12px}.citems .ip{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.cartrow{flex-wrap:wrap;display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.allbk{background:#FAFAFC}.citems2{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:13px;color:#454545}.citems2 li{display:flex;justify-content:space-between;gap:12px}.citems2 .ip{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.citems{order:3;flex-basis:100%;list-style:none;margin:2px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:grid;gap:5px;font-size:13px;color:#454545}.citems li{display:flex;justify-content:space-between;gap:12px}.citems .ip{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.cartrow{flex-wrap:wrap;display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .cartrow .m{flex:1}.cartrow b{display:block;font-size:14px}.cartrow small{color:var(--muted)}
 .xbtn{border:0;background:none;color:var(--purple);font-weight:600;font-size:13px;padding:2px 4px}
 .addrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -624,6 +624,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <div class="byline"><span class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span><span id="c-by"></span><span class="cert" id="c-cert"></span></div>
       <div class="card-top"><div class="kicker" id="c-kicker"></div><h3 id="c-title"></h3><p id="c-sum"></p><ul class="items" id="c-items" hidden></ul></div>
       <div class="price"><span class="amt" id="c-amt"></span><span class="pill" id="c-pill"></span><p id="c-tagnote"></p><div class="price2" id="c-split2" hidden><span class="amt" id="c-amt2"></span><span class="pill Inspect">Needs inspection</span><p id="c-note2"></p></div><p id="c-time"></p></div>
+      <div class="blk allbk" id="c-all" hidden><h4 id="c-all-h"></h4><ul class="citems2" id="c-all-l"></ul><div class="sumline tot" style="margin-top:8px"><span>Total with this job</span><span id="c-all-t"></span></div></div>
       <details class="blk fold why" id="c-why-fold"><summary>How this is priced</summary><ul id="c-why"></ul></details>
       <div class="blk" id="c-photo-blk" style="display:none"><h4 id="c-photo-h">Your photo</h4><img class="photoin" id="c-photo" alt="Photo you added" style="display:none"><video class="photoin" id="c-video" controls playsinline preload="metadata" style="display:none;margin-top:8px" aria-label="Video you added"></video></div>
       <details class="blk fold" id="c-fold"><summary>What is included and not included <span class="xtag" title="Example wording written for this prototype. It is not taken from the Urban Company app.">Example, not from the UC app</span></summary>
@@ -2299,6 +2300,14 @@ function renderCard(){
   $('#c-tagnote').textContent=c.mixed?c.fixedNote:c.note;
   $('#c-split2').hidden=!c.mixed;if(c.mixed){$('#c-amt2').textContent=inr(c.feeAmt)+' visit fee';$('#c-note2').textContent=c.inspNote}$('#c-time').textContent='Time needed: '+c.time;
   fillList('#c-in',c.inc,'in');fillList('#c-out',c.exc,'out');$('#c-fold').open=false;
+  var ab=$('#c-all');
+  if(S.cart.length&&S.cart.indexOf(c)===-1){
+    var pk=pkgCard(S.cart.concat([c]));
+    $('#c-all-h').textContent='Your whole booking, '+pk.nsvc+' services';
+    var al=$('#c-all-l');clear(al);
+    pk.items.forEach(function(t,k){var li=el('li');li.appendChild(el('span',null,t));li.appendChild(el('span','ip',pk.iprice[k]||''));al.appendChild(li)});
+    $('#c-all-t').textContent=pk.priceText;ab.hidden=false;
+  }else ab.hidden=true;
   renderPro();
 }
 function renderPro(){
@@ -2376,7 +2385,7 @@ function miniCard(c){
   return d;
 }
 $('#go-share').addEventListener('click',function(){
-  S.shareCard=null;S.card.proTxt=proText();var h=$('#sh-card');clear(h);h.appendChild(miniCard(S.card));go('share');
+  S.card.proTxt=proText();S.shareCard=(S.cart.length&&S.cart.indexOf(S.card)===-1)?pkgCard(S.cart.concat([S.card])):null;var h=$('#sh-card');clear(h);h.appendChild(miniCard(S.shareCard||S.card));go('share');
 });
 function openPkgShare(){S.shareCard=pkgCard();var h=$('#sh-card');clear(h);h.appendChild(miniCard(S.shareCard));go('share')}
 $('#pk-view').addEventListener('click',function(){var h=$('#pk-card');clear(h);h.appendChild(miniCard(pkgCard()));go('pkg')});
@@ -2438,18 +2447,19 @@ function proInfo(){
 function addToCart(c){if(S.cart.indexOf(c)===-1){c.proTxt=c.proTxt||proText();c.pi=c.pi||proInfo();S.cart.push(c)}}
 function svcCount(c){return c.nsvc||(c.items&&c.items.length)||1}
 function svcTotal(){var n=0;S.cart.forEach(function(c){n+=svcCount(c)});return n}
-function pkgCard(){
+function pkgCard(list){
+  list=list||S.cart;
   var items=[],ipr=[],lo=0,hi=0,mn=0,fx=0,fe=0,inc=[],exc=[],anyI=false;
   function add(arr,list){(list||[]).forEach(function(x){if(arr.indexOf(x)===-1)arr.push(x)})}
-  S.cart.forEach(function(c){
-    lo+=c.low;hi+=c.high;mn+=c.dur;
+  list.forEach(function(c){
+    lo+=c.low;hi+=c.high;mn+=c.dur||0;
     if(c.mixed){fx+=c.fixedAmt;fe+=c.feeAmt;anyI=true}else if(c.tag==='Inspect'){fe+=c.low;anyI=true}else fx+=c.low;
     if(c.items&&c.items.length>1){c.items.forEach(function(t,k){items.push(t);ipr.push((c.iprice&&c.iprice[k])||'')})}else{items.push(c.title);ipr.push(rangeText(c))}
     add(inc,c.inc);add(exc,c.exc);
   });
-  var n=svcTotal(),mixed=anyI&&fx>0;
+  var n=0;list.forEach(function(c){n+=svcCount(c)});var mixed=anyI&&fx>0;
   return {kicker:'Your package',title:'Package, '+n+' services',items:items,iprice:ipr,nsvc:n,low:lo,high:hi,dur:mn,mixed:mixed,fixedAmt:fx,feeAmt:fe,tag:anyI&&!fx?'Inspect':'Fixed',
-    priceText:mixed?inr(fx)+' fixed + '+inr(fe)+' visit fee':rg(lo,hi)+(anyI&&!fx?' visit fee':''),time:'About '+mins(mn),inc:inc,exc:exc,proTxt:S.cart[0].proTxt||'Best available professional',cat:S.cart[0].cat};
+    priceText:mixed?inr(fx)+' fixed + '+inr(fe)+' visit fee':rg(lo,hi)+(anyI&&!fx?' visit fee':''),time:'About '+mins(mn),inc:inc,exc:exc,proTxt:list[0].proTxt||'Best available professional',cat:list[0].cat};
 }
 function totals(){var lo=0,hi=0,mn=0,insp=false;S.cart.forEach(function(c){lo+=c.low;hi+=c.high;mn+=c.dur;if(c.tag==='Inspect')insp=true});return {lo:lo,hi:hi,mn:mn,insp:insp}}
 var addCat=null,addOpen=false;

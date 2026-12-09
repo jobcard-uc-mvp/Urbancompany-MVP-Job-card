@@ -253,7 +253,7 @@ textarea::selection,input::selection{background:#D9CCFA;color:var(--ink);-webkit
 .photo .cam svg{width:24px;height:24px;stroke:var(--purple);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .photo b{display:block;font-size:14px}.photo span{font-size:12px;color:#454545}
 .thumbrow{display:flex;align-items:center;gap:12px;margin-top:10px}
-.thumbrow img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.thumbrow img,.thumbrow video{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#000}
 .aihero{background:linear-gradient(135deg,#EFE8FF 0%,#FCE9F4 100%);border-radius:16px;padding:14px 14px 12px;margin-bottom:14px;display:flex;gap:12px;align-items:flex-start}
 .spark{flex:0 0 40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#6028E0,#F06BB8);display:grid;place-items:center}
 .spark svg{width:22px;height:22px;fill:#fff}
@@ -531,7 +531,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <span class="badge">NEW</span>
       <div class="nm"><span class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span><h3>Job Card</h3></div>
       <p class="tl">Know the scope and price before you book</p>
-      <p>Describe your need or add a photo. Get a Job Card with what is included, a price range and your professional preference, then book in one flow.</p>
+      <p>Describe your need or add a photo or video. Get a Job Card with what is included, a price range and your professional preference, then book in one flow.</p>
       <button class="btn" type="button" id="open-input">Describe your job</button>
     </div>
     <div class="grid" id="catgrid"></div>
@@ -619,7 +619,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <div class="card-top"><div class="kicker" id="c-kicker"></div><h3 id="c-title"></h3><p id="c-sum"></p></div>
       <div class="price"><span class="amt" id="c-amt"></span><span class="pill" id="c-pill"></span><p id="c-tagnote"></p><p id="c-time"></p></div>
       <div class="blk why"><h4>Why I chose this</h4><ul id="c-why"></ul></div>
-      <div class="blk" id="c-photo-blk" style="display:none"><h4>Your photo</h4><img class="photoin" id="c-photo" alt="Photo you added"></div>
+      <div class="blk" id="c-photo-blk" style="display:none"><h4 id="c-photo-h">Your photo</h4><img class="photoin" id="c-photo" alt="Photo you added" style="display:none"><video class="photoin" id="c-video" controls playsinline preload="metadata" style="display:none;margin-top:8px" aria-label="Video you added"></video></div>
       <div class="blk"><h4>Included <span class="xtag" title="Example wording written for this prototype. It is not taken from the Urban Company app.">Example, not from the UC app</span></h4><ul id="c-in"></ul></div>
       <div class="blk"><h4>Not included <span class="xtag" title="Example wording written for this prototype. It is not taken from the Urban Company app.">Example, not from the UC app</span></h4><ul id="c-out"></ul></div>
       <div class="blk"><h4>Please confirm</h4><ul id="c-check"></ul></div>
@@ -1051,7 +1051,7 @@ function cleanOther(a){
     note='Each appliance has a fixed price. No extra charge for this scope.';
     chk.push('Confirm the appliances: '+ap.join(', ')+'.');
   }
-  if(!S.photo)chk.push('No photo added. A photo helps the professional prepare.');
+  if(!S.photo&&!S.video)chk.push('No photo or video added. It helps the professional prepare.');
   return {kicker:'Home cleaning',title:title,sum:'From your message: '+S.text,low:lo,high:hi,tag:tag,note:note,inc:inc,exc:exc,time:'About '+mins(mn),priceText:rg(lo,hi),why:why,chk:chk,mins:mn};
 }
 var WSECS=['Salon for women','Spa for women','Hair studio for women'];
@@ -1266,7 +1266,7 @@ var BOOKINGS=[
 ];
 
 /* ---------- State and navigation ---------- */
-var S={cart:[],adding:false,slot:null,watch:null,dsel:0,addr:0,stack:['home'],text:'',cat:null,ans:{},card:null,pro:'same',proPick:0,proCustom:'',photo:null,rmFor:null};
+var S={cart:[],adding:false,slot:null,watch:null,dsel:0,addr:0,stack:['home'],text:'',cat:null,ans:{},card:null,pro:'same',proPick:0,proCustom:'',photo:null,video:null,rmFor:null};
 var phone=$('#phone');
 var DEEP=['search','input','questions','think','card','share','friend','add','slot','review','done'];
 function show(name){
@@ -1339,7 +1339,7 @@ $('#search-in').addEventListener('keydown',function(e){if(e.key==='Enter'&&this.
 var jt=$('#job-text'),goQ=$('#go-q');
 function startInput(text,adding){
   if(!adding)S.cart=[];
-  S.photo=null;S.ans={};S.cat=null;
+  S.photo=null;if(S.video){try{URL.revokeObjectURL(S.video)}catch(e){}}S.video=null;S.ans={};S.cat=null;
   jt.value=text||'';goQ.disabled=jt.value.trim().length<3;
   if(typeof pkReset==='function')pkReset();
   if(S.stack[S.stack.length-1]!=='input')S.stack.push('input');
@@ -2021,16 +2021,22 @@ function renderQs(){
 /* ---------- Photo (stays on this device) ---------- */
 function photoBlock(){
   var g=el('div','q');
-  g.appendChild(el('b',null,'Add a photo (optional)'));
-  var inp=el('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.style.display='none';inp.id='photo-in';
+  g.appendChild(el('b',null,'Add a photo or video (optional)'));
+  var inp=el('input');inp.type='file';inp.accept='image/*,video/*';inp.style.display='none';inp.id='photo-in';
   var b=el('button','photo');b.type='button';
   var cam=el('span','cam');cam.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-  var t=el('span');t.appendChild(el('b',null,S.cat==='ac'?'Photo of the AC or the broken part':'Photo of the area to clean'));
+  var t=el('span');t.appendChild(el('b',null,S.cat==='ac'?'Photo or video of the AC or the broken part':'Photo or video of the area to clean'));
   t.appendChild(el('span',null,'Helps the professional see the job. Stays on this device, nothing is uploaded. Please avoid faces and documents.'));
   b.appendChild(cam);b.appendChild(t);b.addEventListener('click',function(){inp.click()});
   inp.addEventListener('change',function(){
     var f=inp.files&&inp.files[0];if(!f)return;
-    if(!/^image\//.test(f.type)){toast('Please pick an image.');return}
+    inp.value='';
+    if(/^video\//.test(f.type)){
+      if(f.size>100*1024*1024){toast('That video is too large. Please pick one under 100 MB.');return}
+      if(S.video){try{URL.revokeObjectURL(S.video)}catch(e){}}
+      S.video=URL.createObjectURL(f);renderQs();return;
+    }
+    if(!/^image\//.test(f.type)){toast('Please pick a photo or a video.');return}
     var rd=new FileReader();
     rd.onload=function(){
       var im=new Image();
@@ -2049,6 +2055,10 @@ function photoBlock(){
   if(S.photo){
     var row=el('div','thumbrow');var im=el('img');im.src=S.photo;im.alt='Your photo';row.appendChild(im);
     var rm=el('button','link','Remove photo');rm.type='button';rm.addEventListener('click',function(){S.photo=null;renderQs()});row.appendChild(rm);g.appendChild(row);
+  }
+  if(S.video){
+    var vr=el('div','thumbrow');var vd=document.createElement('video');vd.src=S.video+'#t=0.1';vd.muted=true;vd.setAttribute('playsinline','');vd.preload='metadata';vd.setAttribute('aria-label','Your video');vr.appendChild(vd);
+    var vm=el('button','link','Remove video');vm.type='button';vm.addEventListener('click',function(){try{URL.revokeObjectURL(S.video)}catch(e){}S.video=null;renderQs()});vr.appendChild(vm);g.appendChild(vr);
   }
   return g;
 }
@@ -2103,7 +2113,7 @@ function buildCardRaw(){
     else if(uni&&first.issue==='Uninstallation')why=['Removing a unit has a fixed price per unit, including safe gas pump-down.','Re-installation at the new place is a separate booking.'];
     else if(uni)why=['"'+first.fault+'" can come from several causes, so I priced the inspection visit and not a repair.','You approve the written quote before any repair work starts.'];
     else why=['Each AC is priced for its own job, because the need changes the work.','Foam jet service is priced as a package for the number of ACs, gas refill, installation and removal are fixed per unit, and a repair needs one inspection visit first.'];
-    if(!S.photo)chk.push('No photo added. A photo of the unit speeds up the visit.');
+    if(!S.photo&&!S.video)chk.push('No photo or video added. A photo or short video of the unit speeds up the visit.');
     chk.push('Confirm the number of units: '+n+'.');
     var inc=uni?incs:lines.concat(incs);
     c={kicker:'AC service',title:title,sum:(uni?'':lines.join('\n')+'\n')+'From your message: '+S.text,low:low,high:high,tag:tag,note:note,inc:inc,exc:exc0,time:time,priceText:priceText,why:why,chk:chk,feeOnly:vf&&allInsp,minN:uni?3:Math.max(3,n),mins:Math.round((mins0[0]+mins0[1])/2)};
@@ -2114,7 +2124,7 @@ function buildCardRaw(){
     var xo=extrasOf(a);lo+=xo.lo;hi+=xo.hi;
     var fmn=fh[1]+xo.mn,hrs=mins(fmn);
     var chk2=[];
-    if(!S.photo)chk2.push('No photo added. A photo of the kitchen or bathroom helps.');
+    if(!S.photo&&!S.video)chk2.push('No photo or video added. A photo or short video of the kitchen or bathroom helps.');
     chk2.push('Confirm the home: '+a.bhk+' '+(a.htype||'Flat').toLowerCase()+', '+a.furn.toLowerCase()+'.');
     c={why:['Urban Company sets one price for each home type, size and furnishing, so I used that.','Add-ons you picked, such as a sofa or a fridge, are added at their own fixed prices.'],chk:chk2,kicker:'Home deep cleaning',title:a.bhk+' '+(a.htype||'Flat').toLowerCase()+', '+a.furn.toLowerCase(),sum:'From your message: '+S.text,low:lo,high:hi,tag:'Fixed',
        note:'The price is set before you book. No extra charge for this scope.',mins:fmn,
@@ -2192,7 +2202,10 @@ function renderCard(){
   $('#c-by').textContent='Job Card (AI assistant)';
   $('#c-cert').textContent='Certainty: '+(c.tag==='Fixed'?'High':c.tag==='Estimate'?'Medium':'Visit needed');
   fillList('#c-why',c.why,'in');fillList('#c-check',c.chk,'out');var pm=$('#c-prom');clear(pm);pm.appendChild(promBlock(false,isAcCard(c)));
-  $('#c-photo-blk').style.display=S.photo?'block':'none';if(S.photo)$('#c-photo').src=S.photo;
+  $('#c-photo-blk').style.display=(S.photo||S.video)?'block':'none';
+  $('#c-photo-h').textContent=S.photo&&S.video?'Your photo and video':S.video?'Your video':'Your photo';
+  $('#c-photo').style.display=S.photo?'block':'none';if(S.photo)$('#c-photo').src=S.photo;
+  $('#c-video').style.display=S.video?'block':'none';if(S.video){if($('#c-video').getAttribute('src')!==S.video+'#t=0.1')$('#c-video').src=S.video+'#t=0.1'}else{$('#c-video').removeAttribute('src')}
   var beauty=/^(Salon|Spa|Hair studio)/.test(c.kicker||'')&&c.low===c.high;
   $('#c-lead').textContent='Here is your Job Card for '+c.title+'. Check the '+(beauty?'price':'range')+', then pick your professional.';
   $('.fine',$('#s-card')).textContent=beauty?'Prices were taken by hand from the public Urban Company app and can change. The real app would use its own live rate card and availability. Professionals shown are samples. AI-assisted: please check important details.':'Illustrative range for this prototype. The real app would use its own rate card and live availability. Professionals shown are samples. AI-assisted: please check important details.';

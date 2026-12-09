@@ -15,6 +15,7 @@ A customer describes a home-service job in their own words ("two ACs making a no
 - **Build a package:** on the Job Card text screen the customer can also pick standard services from AC, cleaning and salon and add them into one package.
 - **Support icons:** call and chat icons on the Job Card page and the booking confirmation page. They are simulated and only explain what the real app would do. No call or message is made.
 - **See prices:** a collapsible list at the bottom of the questions page shows the prices for that job (AC service, home cleaning, salon, spa, hair and waxing), so a customer can check them before asking for the Job Card. It reads the same price tables the Job Card uses.
+- **Included and not included (i icon):** every service on the questions page, in the choices and in the price list, has an i icon that opens what is included, what is not, and about how long it takes. A customer sees this before the Job Card is created. Salon and spa details are typical, illustrative text.
 - **After-job question (preview):** the confirmation page asks "Was everything on this card needed?". It is a preview of a real-test measure for the not-nudging guardrail. Nothing is sent or stored.
 
 Three job types are covered: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).

@@ -1336,7 +1336,7 @@ function menuPicks(menu,cats,items,vari){
 function hairPicks(a){return menuPicks(HAIR,a.hcat,function(c){return a['hi:'+c]},function(n){return a['hv:'+n]})}
 function spaPicks(a){var t=a.stier;return SPAM[t]?menuPicks(SPAM[t],a.scat,function(c){return a['si:'+t+':'+c]},function(n){return a['sv:'+t+':'+n]}):[]}
 var BRANDS=['Daikin','LG','Voltas','Samsung','Hitachi','Blue Star','Other'];
-var EXAMPLES=['Two ACs making a noise','Deep clean my 3 BHK flat','Haircut and facial at home','Service for my split AC'];
+var EXAMPLES=['Two ACs making a noise','Deep clean my 3 BHK flat','Haircut at home','Service for my split AC'];
 var BOOKINGS=[
   {t:'Salon at home',d:'Completed • 12 Oct',icon:'scissors',sample:'Haircut and facial for a woman'},
   {t:'AC service',d:'Completed • 02 Sep',icon:'ac',sample:'Service for my split AC'},
@@ -1393,7 +1393,7 @@ Object.keys(CATS).forEach(function(k,idx){
   var c=CATS[k];var b=el('button','job');b.type='button';
   var a=el('div','art');a.appendChild(art(c.icon));b.appendChild(a);
   b.appendChild(el('b',null,c.label));b.appendChild(el('span',null,['Describe your issue','Tell us your home size','Pick what you need'][idx]));
-  var starts=['Service for my split AC','Deep clean my 3 BHK flat','Haircut and facial at home'];
+  var starts=['Service for my split AC','Deep clean my 3 BHK flat','Haircut at home'];
   b.addEventListener('click',function(){startInput(starts[idx])});
   jobrow.appendChild(b);
 });
@@ -1405,7 +1405,7 @@ $('#open-input').addEventListener('click',function(){startInput('')});
 ['AC service','Deep cleaning','Salon at home','Haircut'].forEach(function(t){
   var c=el('button','chip',t);c.type='button';c.addEventListener('click',function(){startInput(t)});$('#trend').appendChild(c);
 });
-var prompts=['Get a Job Card for my job','My AC is making a noise','Deep clean my 3 BHK flat','Haircut and facial at home'];
+var prompts=['Get a Job Card for my job','My AC is making a noise','Deep clean my 3 BHK flat','Haircut at home'];
 prompts.forEach(function(t,i){
   var b=el('button','pchip'+(i===0?' first':''),t);b.type='button';
   b.addEventListener('click',function(){startInput(i===0?'':t)});$('#prompts').appendChild(b);
@@ -1481,7 +1481,7 @@ function showOos(t){
   box.appendChild(el('p',null,inUC?'This prototype builds Job Cards for 255 services across three categories only: AC service, home cleaning and salon at home. In the real app, "'+q+'" would be added as another category.':'I could not match "'+q+'" to a UC service, so I will not guess a scope or a price. Nothing is booked.'));
   box.appendChild(el('p',null,'You can try one of these instead:'));
   var ch=el('div','chips');
-  ['Two ACs making a noise','Deep clean my 3 BHK flat','Haircut and facial at home'].forEach(function(x){var c=el('button','chip',x);c.type='button';c.addEventListener('click',function(){jt.value=x;goQ.disabled=false;hideOos()});ch.appendChild(c)});
+  ['Two ACs making a noise','Deep clean my 3 BHK flat','Haircut at home'].forEach(function(x){var c=el('button','chip',x);c.type='button';c.addEventListener('click',function(){jt.value=x;goQ.disabled=false;hideOos()});ch.appendChild(c)});
   box.appendChild(ch);
   var rq=el('button','btn ghost small',inUC?'Tell UC I want this':'Tell UC I need this');rq.type='button';
   var out=el('div','out');out.setAttribute('aria-live','polite');

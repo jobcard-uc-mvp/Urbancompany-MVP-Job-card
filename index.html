@@ -766,6 +766,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     <div class="pad">
       <div id="add-cart"></div>
       <div class="bubble"><span class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span><span id="add-q"></span></div>
+      <div id="add-also"></div>
       <div class="two" id="add-yn">
         <button class="btn ghost" type="button" id="add-yes">Yes, add one</button>
         <button class="btn ghost" type="button" id="add-no">No, continue</button>
@@ -1414,6 +1415,19 @@ $('#else-btn').addEventListener('click',function(){startInput($('#search-in').va
 $('#search-in').addEventListener('keydown',function(e){if(e.key==='Enter'&&this.value.trim())startInput(this.value.trim())});
 
 /* ---------- Describe the job ---------- */
+function computeAlso(t,res){
+  if(!res||res.cat!=='salon'||!res.f||res.f.who!=='Woman')return null;
+  var s=t.toLowerCase(),prim=res.f.wsec,out=[];
+  var salonTerms=[['facial','Facial'],['wax','Waxing'],['thread','Threading'],['clean ?up','Cleanup'],['bleach','Bleach'],['detan','De-tan'],['manicure|\\bmani\\b','Manicure'],['pedicure|\\bpedi\\b','Pedicure']];
+  var spa=/(massage|\bspa\b)/.test(s)&&!/hair\s*spa/.test(s)&&!/spa\s*(pedicure|manicure)/.test(s);
+  if(prim===WSECS[2]||prim===WSECS[1]){
+    var hit=[];salonTerms.forEach(function(x){if(new RegExp(x[0]).test(s))hit.push(x[1])});
+    if(hit.length)out.push({label:hit.join(' and ').toLowerCase(),text:hit.join(' and ').toLowerCase()+' for women'});
+  }
+  if(prim===WSECS[2]&&spa)out.push({label:'massage',text:'massage for women'});
+  return out.length?out:null;
+}
+
 var jt=$('#job-text'),goQ=$('#go-q');
 function startInput(text,adding){
   if(!adding)S.cart=[];
@@ -1649,7 +1663,7 @@ goQ.addEventListener('click',function(){
     if(r&&r.cat){res=r;if(local.cat===r.cat)res={cat:r.cat,f:Object.assign({},local.f,r.f)}}
     else if(r)res={cat:local.cat,f:Object.assign({},local.f,r.f)};
     else res=local;
-    S.cat=res.cat;S.ans=res.f||{};var tr0=r&&r.tier;if(tr0){if(S.ans.who==='Man'&&(tr0==='Royale'||tr0==='Prime')){S.ans.mtier=tr0;S.ans.mst=tr0}else if(S.ans.who==='Woman'&&(tr0==='Luxe'||tr0==='Prime')){S.ans.ltier=tr0;S.ans.stier=tr0}}S.want=(r&&r.items)||[];S.wantText=t;S.wantDone={};
+    S.cat=res.cat;S.ans=res.f||{};var tr0=r&&r.tier;if(tr0){if(S.ans.who==='Man'&&(tr0==='Royale'||tr0==='Prime')){S.ans.mtier=tr0;S.ans.mst=tr0}else if(S.ans.who==='Woman'&&(tr0==='Luxe'||tr0==='Prime')){S.ans.ltier=tr0;S.ans.stier=tr0}}S.want=(r&&r.items)||[];S.wantText=t;S.wantDone={};S.also=computeAlso(t,res);
     goQ.textContent=old;goQ.disabled=false;
     if(!res.cat){showOos(t);return}
     renderQs();go('questions');
@@ -2150,7 +2164,7 @@ function renderQs(){
   var asked=QSF(S.cat).filter(function(q){return !q.optional});
   var got=asked.filter(function(q){var v=S.ans[q.k];return q.multi?(v&&v.length):!!v}).length;
   if(S.cat==='ac'){syncAcs();var nn=S.ans.acs.length*2,gg=0;S.ans.acs.forEach(function(u){if(!needType(u)||u.type)gg++;if(u.issue&&(u.issue!=='AC repair'||u.fault))gg++});asked=new Array(1+nn);got=(S.ans.units?1:0)+gg}
-  qnote.textContent=(got?(usedAI?'I filled in '+got+' of '+asked.length+' from your message. ':'I picked up '+got+' of '+asked.length+' from your message. '):'I could not pick anything up from your message. ')+'I only ask what changes the scope or the price. Tap to correct anything.';
+  qnote.textContent=(got?(usedAI?'I filled in '+got+' of '+asked.length+' from your message. ':'I picked up '+got+' of '+asked.length+' from your message. '):'I could not pick anything up from your message. ')+'I only ask what changes the scope or the price. Tap to correct anything.'+(S.also?' Women\u2019s '+S.also.map(function(x){return x.label}).join(' and ')+' is booked in a separate section, so you can add it right after this card.':'');
   QSF(S.cat).forEach(function(q){
     var g=el('div','q');g.appendChild(el('b',null,q.q+(q.optional?' (optional)':'')));
     if(q.kind==='num'){
@@ -2587,6 +2601,12 @@ function renderAdd(reset){
     if(S.cart.length>1){var x=el('button','xbtn','Remove');x.type='button';x.addEventListener('click',function(){S.cart.splice(i,1);S.slot=null;renderAdd()});r.appendChild(x)}
     cl.appendChild(r);
   });
+  var ao=$('#add-also');clear(ao);
+  if(S.also&&!addOpen){S.also.forEach(function(x){
+    var done=S.cart.some(function(c){return (c.title||'').toLowerCase().indexOf(x.label.split(' ')[0])>-1});if(done)return;
+    var box=el('div','note');box.style.margin='0 0 10px';box.appendChild(el('b',null,'You also asked for '+x.label+'.'));box.appendChild(document.createTextNode(' In this prototype it is a separate Job Card.'));
+    var ab=el('button','btn ghost','Add '+x.label+' for women');ab.type='button';ab.style.marginTop='8px';
+    ab.addEventListener('click',function(){startInput(x.text,true)});box.appendChild(ab);ao.appendChild(box)})}
   $('#add-yn').style.display=addOpen?'none':'grid';
   $('#add-panel').style.display=addOpen?'block':'none';
   var cats=$('#add-cats');clear(cats);

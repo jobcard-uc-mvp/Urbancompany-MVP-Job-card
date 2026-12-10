@@ -26,6 +26,10 @@ A customer describes a home-service job in their own words ("two ACs making a no
 - **Time slot page is itemised:** a job with several services lists each service with its price under the job title on the time slot page too.
 - **Our promises:** the list on the Job Card and booking page includes "No questions asked claim" (copied from the Urban Company app for the concept, not provided by the prototype).
 - **After-job question (preview):** the confirmation page asks "Did you need everything on this card?" with Yes or No, some were extra. It is a preview of a real-test measure for the not-nudging guardrail. Nothing is sent or stored.
+- **Choose your professional (sample):** on the Job Card page the customer picks Same as last time, Best available, or Choose to see a sample list. Each professional in the list has a small illustrated avatar (not a real photo) so they are easy to tell apart. The names, ratings and job counts are made-up examples. A purple NEW tag marks the Choose option and the Share with my circle button.
+- **Pinned Start over button:** on the booking confirmation page the Start over button stays fixed at the bottom of the screen, like the buttons on the Job Card page.
+- **Reminder preview (Phase 2):** the customer can pick a gap and add one line for next time, or skip. It is a simulated preview. Nothing is scheduled, messaged or stored.
+- **Example starters:** the Describe screen offers four one-tap examples (two ACs making a noise, deep clean a 3 BHK flat, haircut at home, service for a split AC). A women's haircut request ticks Hair studio for women and Cut & trim automatically.
 
 The prototype covers **255 services** across three categories: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).
 

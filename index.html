@@ -84,7 +84,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 #s-done .profix{padding:12px!important;margin-bottom:10px}
 #s-done .profix small{display:block;margin-top:4px;line-height:1.4}
 #dn-pros .profix .btn{height:auto;min-height:40px;margin-top:10px;padding:8px 12px;line-height:1.3;white-space:normal;text-align:center}
-#s-done #dn-start{margin-top:8px}
+
 
 .chip .cpr+.pbtn,.chip .pbtn+.ibtn{margin-left:8px}
 .ibtn.pbtn{font:700 12px/1 Inter,system-ui,sans-serif;font-style:normal}
@@ -461,7 +461,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
 #s-done .profix{padding:8px 10px!important}
 #s-done #dn-pros .h3{margin:0 0 4px}
 .fbk p{margin:6px 0 0;color:var(--ok);font-size:12px}
-#dn-start{position:sticky;bottom:8px;margin-top:8px;height:44px;min-height:44px}
+#s-done .fbar .btn{height:48px;min-height:48px}
 
 .sup{display:flex;gap:8px}
 .supbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--purple);display:grid;place-items:center;padding:0}
@@ -820,7 +820,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     </div>
   </section>
 
-  <section class="screen" id="s-done" aria-label="Booking complete">
+  <section class="screen flex" id="s-done" aria-label="Booking complete">
     <div class="suprow"><span class="sup"><button class="supbtn" type="button" data-sup="call" aria-label="Call customer support"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button class="supbtn" type="button" data-sup="chat" aria-label="Chat with customer support"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button></span></div>
     <div class="pad" style="padding-top:8px;text-align:center">
       <div class="big"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></div>
@@ -832,8 +832,8 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <div class="note" style="margin-top:12px"><b>This is the end of the prototype.</b> Nothing was booked, sent or stored. The real app would create the booking here.</div>
       <div class="fbk" id="dn-fbk"><b>After the job: did you need everything on this card? <span class="tag prev">Preview</span></b><div class="fbrow"><button type="button" class="chip" data-fb="yes">Yes</button><button type="button" class="chip" data-fb="extra">No, some were extra</button></div><p id="fb-out" hidden></p></div>
       <div id="dn-pros" style="margin-top:14px"></div>
-      <button class="btn" type="button" id="dn-start">Start over</button>
     </div>
+    <div class="fbar"><button class="btn" type="button" id="dn-start">Start over</button></div>
   </section>
 
 

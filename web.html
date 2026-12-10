@@ -1948,6 +1948,7 @@ function chipBreak(q,o){
   if((k==='kjob'&&o==='Fridge cleaning')||((k==='apps'||k==='fapps')&&o==='Fridge')){Object.keys(APP).filter(function(n){return /^Fridge/.test(n)}).forEach(function(n){rows.push([n.replace(/^Fridge, /,''),inr(APP[n][0])])});return {t:'Price by fridge type',rows:rows}}
   if(k==='btype'&&BP[o]){BP[o].forEach(function(r,j){rows.push([(j+1)+(j?' bathrooms':' bathroom'),inr(r[0])])});return {t:'Price by number of bathrooms',rows:rows}}
   if(k==='mini'&&o==='Ceiling fan cleaning'){FAN_T.forEach(function(r,j){rows.push([(j+1)+(j?' fans':' fan'),inr(r[0])])});return {t:'Price by number of fans',rows:rows}}
+  if(k==='mini'&&MINI_T[o]){for(i=1;i<=6;i++)rows.push([i+' '+MINIU[o][i>1?1:0],inr(MINI_T[o][0]*i)]);return {t:'Price by number of '+MINIU[o][1],rows:rows}}
   if(k==='sc'){
     if(o==='Sofa'){Object.keys(SOFA_T).forEach(function(n){rows.push([n+' seater',inr(SOFA_T[n][0])])});return {t:'Price by sofa size',rows:rows}}
     if(o==='Carpet'){CARPETS.forEach(function(n,j){rows.push([n,inr(CARPET_P[j][0])])});return {t:'Price by carpet size',rows:rows}}
@@ -2006,7 +2007,7 @@ function catGroups(){
     var kt=rngOf(vals(KFIX).concat(vals(KOPTS),[APP['Fridge, single door'][0],APP['Fridge, double door'][0],APP['Fridge, side by side'][0]]));
     var bt=rngOf(BP['Intense bathroom cleaning'].concat(BP['Move-in bathroom cleaning']).map(function(x){return x[0]}));
     var ap=rngOf(vals(APP));
-    var mn=rngOf(vals(MINI_T).concat(FAN_T.map(function(x){return x[0]})));
+    var mn=rngOf(vals(MINI_T).concat(vals(MINI_T).map(function(x){return x*6}),FAN_T.map(function(x){return x[0]})));
     var fa=rngOf(allFH);
     out.push({h:'Prices by type of job (pick one above to see exact prices)',rows:[R('Full home cleaning',fa[0],fa[1]),R('Sofa & carpet',sc[0],sc[1]),R('Kitchen',kt[0],kt[1]),R('Bathroom',bt[0],bt[1]),R('Appliances',ap[0],ap[1]),R('Mini services',mn[0],mn[1])]});
     return out;
@@ -2054,8 +2055,8 @@ function catGroups(){
   if(j==='Mini services'){
     var mr=[];MINIOPTS.forEach(function(x){
       if(x==='Ceiling fan cleaning')FAN_T.forEach(function(f,i){mr.push(R('Ceiling fan cleaning, '+(i+1)+(i?' fans':' fan'),f[0],f[0],(a.mini||[]).indexOf(x)>-1&&a.nfan===String(i+1),f[1],clInfo(x)))});
-      else mr.push(R(x,MINI_T[x][0],MINI_T[x][0],(a.mini||[]).indexOf(x)>-1,MINI_T[x][1],clInfo(x)))});
-    out.push({h:'Mini services (price for 1 item)',rows:mr});
+      else for(var ci=1;ci<=6;ci++)mr.push(R(ci>1?miniLbl(x,ci):x,MINI_T[x][0]*ci,MINI_T[x][0]*ci,(a.mini||[]).indexOf(x)>-1&&miniN(a,x)===ci,MINI_T[x][1]*ci,clInfo(x)))});
+    out.push({h:'Mini services',rows:mr});
     return out;
   }
   return out;
@@ -2084,7 +2085,7 @@ function chipPrice(q,o){
   if(S.cat==='clean'&&k==='furn'){var b0=S.ans.bhk;if(b0){var v1=fhP(fhT(),o,b0);return v1?inr(v1):null}var l=fhBhks(S.ans.htype).map(function(b){return fhP(fhT(),o,b)}).filter(Boolean);return l.length?rg(Math.min.apply(null,l),Math.max.apply(null,l)):null}
   if(k==='btype'&&BP[o])return rg(BP[o][0][0],BP[o][BP[o].length-1][0]);
   if(k==='apps'||k==='fapps'){if(o==='Fridge')return rg(APP['Fridge, single door'][0],APP['Fridge, side by side'][0]);return APP[o]?inr(APP[o][0]):null}
-  if(k==='mini'){if(o==='Ceiling fan cleaning')return rg(FAN_T[0][0],FAN_T[FAN_T.length-1][0]);return MINI_T[o]?inr(MINI_T[o][0]):null}
+  if(k==='mini'){if(o==='Ceiling fan cleaning')return rg(FAN_T[0][0],FAN_T[FAN_T.length-1][0]);return MINI_T[o]?rg(MINI_T[o][0],MINI_T[o][0]*6):null}
   if(k==='sc'){
     if(o==='Sofa'){r=rngOf(vals(SOFA_T));return rg(r[0],r[1])}
     if(o==='Carpet'){r=rngOf(CARPET_P.map(function(x){return x[0]}));return rg(r[0],r[1])}

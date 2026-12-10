@@ -506,6 +506,11 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
 .nextrow .link{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px}
 .seg .chip{min-height:50px;display:flex;align-items:center;justify-content:center;line-height:1.25;font-size:13.5px;border-radius:12px}
 .seg .chip.on{box-shadow:0 0 0 1px var(--purple),0 4px 12px rgba(91,33,214,.15)}
+.spark.sm{flex:0 0 22px;width:22px;height:22px;border-radius:7px;display:inline-grid}.spark.sm svg{width:13px;height:13px}
+.btn .spark.sm,.chip .spark.sm{margin-right:8px}
+.btn.ghost{display:inline-flex;align-items:center;justify-content:center}
+.pph{margin-left:auto;flex:0 0 44px;width:44px;height:44px;border-radius:50%;overflow:hidden;display:block;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.pph svg{width:100%;height:100%;display:block}
 .pros .pro{border-radius:14px;min-height:56px;transition:background .15s,border-color .15s,box-shadow .15s}
 .pros .pro.on{box-shadow:0 0 0 1px var(--purple),0 4px 12px rgba(91,33,214,.12)}
 .fbar .btn{min-height:48px}
@@ -684,7 +689,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
         <div class="seg" id="pro-seg">
           <button class="chip on" type="button" data-pro="same">Same as last time</button>
           <button class="chip" type="button" data-pro="best">Best available</button>
-          <button class="chip" type="button" data-pro="choose">Choose</button>
+          <button class="chip" type="button" data-pro="choose"><span class="spark sm"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span>Choose</button>
         </div>
         <input class="tin" id="pro-q" placeholder="Search a professional a friend recommended" aria-label="Search a professional" style="display:none;margin-top:10px" maxlength="40">
         <div class="pros" id="pros"></div>
@@ -695,7 +700,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
     <div class="fb"><span>Was this Job Card clear?</span><button class="thumb" type="button" id="th-up" aria-label="Yes, clear"><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8c1.5 0 2.5 1 2 3l-1 4h6a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 17 20H7"/></svg></button><button class="thumb" type="button" id="th-down" aria-label="No, not clear"><svg viewBox="0 0 24 24"><path d="M7 13V4H4v9zM7 13l4 8c1.5 0 2.5-1 2-3l-1-4h6a2 2 0 0 0 2-2.3l-1-6A2 2 0 0 0 17 4H7"/></svg></button></div>
     <p class="fine">Illustrative range for this prototype. The real app would use its own rate card and live availability. Professionals shown are samples. AI-assisted: please check important details.</p>
     <div class="fbar">
-      <button class="btn ghost" type="button" id="go-share">Share with my circle</button>
+      <button class="btn ghost" type="button" id="go-share"><span class="spark sm"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span>Share with my circle</button>
       <button class="btn" type="button" id="go-book">Continue to booking</button>
     </div>
   </section>
@@ -727,7 +732,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
       <div id="pk-card"></div>
     </div>
     <div class="fbar col">
-      <button class="btn ghost" type="button" id="pk-share2">Share with my circle</button>
+      <button class="btn ghost" type="button" id="pk-share2"><span class="spark sm"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 10l-6.3 2.2L12 19l-2.2-6.8L3 10l6.8-1.7z"/></svg></span>Share with my circle</button>
       <button class="btn" type="button" id="pk-back">Back to booking</button>
     </div>
   </section>
@@ -2411,6 +2416,10 @@ function renderCard(){
   }else ab.hidden=true;
   renderPro();
 }
+var PH=[{bg:'#CFE3F7',sk:'#C98F68',hr:'#2B1B14',sh:'#1D4E9E',f:1},{bg:'#F7E3CF',sk:'#8D5A3C',hr:'#14110F',sh:'#2F7D6B',f:0},{bg:'#E2F0D9',sk:'#E0B08A',hr:'#4A3426',sh:'#B35C1E',f:0},{bg:'#EBDDF7',sk:'#B97B55',hr:'#1A1210',sh:'#6D3FC0',f:1},{bg:'#F7D9D9',sk:'#D6A27C',hr:'#2A1D17',sh:'#3B4A63',f:0},{bg:'#D9EEF2',sk:'#A8694A',hr:'#201410',sh:'#9C3D6B',f:1}];
+function proPhoto(i){var c=PH[i%PH.length];var sp=el('span','pph');sp.setAttribute('role','img');sp.setAttribute('aria-label','Sample photo (illustration)');
+var hair=c.f?'<path d="M14 28c0-11 7-17 18-17s18 6 18 17c0 6-2 14-4 18l-6-14H24l-6 14c-2-4-4-12-4-18z" fill="'+c.hr+'"/>':'<path d="M16 28c0-9 6-15 16-15s16 6 16 15c-4-5-9-7-16-7s-12 2-16 7z" fill="'+c.hr+'"/>';
+sp.innerHTML='<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="'+c.bg+'"/>'+(c.f?hair:'')+'<path d="M8 64c2-12 11-18 24-18s22 6 24 18z" fill="'+c.sh+'"/><rect x="28" y="38" width="8" height="9" rx="3" fill="'+c.sk+'"/><ellipse cx="32" cy="29" rx="11" ry="13" fill="'+c.sk+'"/>'+(c.f?'<path d="M21 26c2-9 20-9 22 0-5-4-17-4-22 0z" fill="'+c.hr+'"/>':hair)+'<circle cx="27.5" cy="30" r="1.3" fill="#2a1d17"/><circle cx="36.5" cy="30" r="1.3" fill="#2a1d17"/><path d="M28.5 35.5q3.5 3 7 0" stroke="#7a3b2a" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>';return sp}
 function renderPro(){
   $$('#pro-seg .chip').forEach(function(b){b.classList.toggle('on',b.dataset.pro===S.pro)});
   var box=$('#pros');clear(box);var note=$('#pro-note');
@@ -2424,7 +2433,7 @@ function renderPro(){
       if(q&&p.n.toLowerCase().indexOf(q)===-1)return;shown++;
       var b=el('button','pro'+(i===S.proPick?' on':''));b.type='button';
       b.appendChild(el('span','ava',p.n.charAt(0)));
-      var d=el('span');d.appendChild(el('b',null,p.n));d.appendChild(el('small',null,p.r+' stars, '+p.j));b.appendChild(d);
+      var d=el('span');d.appendChild(el('b',null,p.n));d.appendChild(el('small',null,p.r+' stars, '+p.j));b.appendChild(d);b.appendChild(proPhoto(i));
       b.addEventListener('click',function(){S.proPick=i;S.proCustom='';renderPro()});box.appendChild(b);
     });
     var raw=pq.value.trim();

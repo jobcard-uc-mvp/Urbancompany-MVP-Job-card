@@ -992,11 +992,11 @@ function QSF(cat){
       }
     }
     else if(w==='Woman'){
-      qs.push({k:'wsec',q:'Which service do you want?',opts:WSECS});
+      qs.push({k:'wsec',q:'Which service segment? (pick one)',opts:WSECS});
       var sec=S.ans.wsec;
       if(sec===WSECS[0]){
         qs.push({k:'ltier',q:'Which salon range?',opts:['Luxe','Prime']});
-        if(LSAL[S.ans.ltier])qs.push({k:'lsv',q:'Which services?',opts:LSAL[S.ans.ltier].map(function(x){return x.n}),multi:true});
+        if(LSAL[S.ans.ltier])qs.push({k:'lsv',q:'Which services? (pick up to 2)',opts:LSAL[S.ans.ltier].map(function(x){return x.n}),multi:true});
         var LT=subTbl(S.ans);Object.keys(LT).forEach(function(svc){if(!subOn(S.ans,svc))return;
           qs.push({k:'lss:'+svc,q:svc+': which services?',opts:LT[svc].map(function(x){return x.n}),multi:true,pp:PPI(LT[svc])});
           LT[svc].forEach(function(it){if(!it.v||(S.ans['lss:'+svc]||[]).indexOf(it.n)<0)return;
@@ -1012,7 +1012,7 @@ function QSF(cat){
         qs.push({k:'stier',q:'Which spa range?',opts:['Luxe','Prime']});
         var tr=S.ans.stier,mu=SPAM[tr];
         if(mu){
-          qs.push({k:'scat',q:'What do you need?',opts:mu.map(function(x){return x.c}),multi:true});
+          qs.push({k:'scat',q:'What do you need? (pick up to 2)',opts:mu.map(function(x){return x.c}),multi:true});
           mu.forEach(function(c){if((S.ans.scat||[]).indexOf(c.c)<0)return;
             qs.push({k:'si:'+tr+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
             c.i.forEach(function(it){if(it.v&&(S.ans['si:'+tr+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'sv:'+tr+':'+it.n,q:it.n+': how long?',opts:it.v,pp:PPV(it)})});
@@ -1020,7 +1020,7 @@ function QSF(cat){
         }
       }
       else if(sec===WSECS[2]){
-        qs.push({k:'hcat',q:'What do you want for your hair?',opts:HAIR.map(function(x){return x.c}),multi:true});
+        qs.push({k:'hcat',q:'What do you want for your hair? (pick up to 2)',opts:HAIR.map(function(x){return x.c}),multi:true});
         HAIR.forEach(function(c){if((S.ans.hcat||[]).indexOf(c.c)<0)return;
           qs.push({k:'hi:'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
           c.i.forEach(function(it){if(it.v&&(S.ans['hi:'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'hv:'+it.n,q:it.n+': which option?',opts:it.v,pp:PPV(it)})});
@@ -2133,7 +2133,7 @@ function priceSection(groups){
 
 function pickOpt(q,o){
   if(q.k==='units'){S.ans.units=o;syncAcs();return}
-  if(q.multi){var a=(S.ans[q.k]||[]).slice();var i=a.indexOf(o);if(i>-1)a.splice(i,1);else a.push(o);S.ans[q.k]=a}
+  if(q.multi){var a=(S.ans[q.k]||[]).slice();var i=a.indexOf(o);if(i>-1)a.splice(i,1);else{a.push(o);if(S.ans.who==='Woman'&&(q.k==='lsv'||q.k==='scat'||q.k==='hcat')&&a.length>2)a.shift()}S.ans[q.k]=a}
   else S.ans[q.k]=o;
   if(q.k==='who'&&S.ans.svc)S.ans.svc=S.ans.svc.filter(function(x){return SVL[o].indexOf(x)>-1});
   if(q.k==='wsec')S.ans.svc=[];

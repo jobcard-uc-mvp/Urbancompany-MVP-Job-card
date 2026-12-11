@@ -1070,9 +1070,10 @@ function QSF(cat){
     return q2;
   }
   if(j==='Kitchen'){
-    var q3=[first,{k:'kjob',q:'What do you need?',opts:KJOBS}];
-    if(S.ans.kjob==='Kitchen cleaning')q3.push({k:'kopt',q:'How deep should the cabinet cleaning be?',opts:Object.keys(KOPTS)});
-    if(S.ans.kjob==='Fridge cleaning')q3.push({k:'ftype',q:'Which fridge?',opts:FRIDGES});
+    if(typeof S.ans.kjob==='string')S.ans.kjob=[S.ans.kjob];
+    var q3=[first,{k:'kjob',q:'What do you need? (you can pick more than one)',opts:KJOBS,multi:true}];
+    if(kjHas(S.ans,'Kitchen cleaning'))q3.push({k:'kopt',q:'How deep should the cabinet cleaning be?',opts:Object.keys(KOPTS)});
+    if(kjHas(S.ans,'Fridge cleaning'))q3.push({k:'ftype',q:'Which fridge?',opts:FRIDGES});
     return q3;
   }
   if(j==='Bathroom')return [first,{k:'btype',q:'Which cleaning?',opts:BJOBS},{k:'nb',q:'How many bathrooms?',opts:['1','2','3','4','5','6']}];
@@ -1098,6 +1099,8 @@ function extrasOf(a){
   }
   return o;
 }
+function kjArr(a){var v=a.kjob;return Array.isArray(v)?v:(v?[v]:[])}
+function kjHas(a,x){return kjArr(a).indexOf(x)>-1}
 function cleanOther(a){
   var lo,hi,tag='Fixed',title,inc,exc,mn,chk=[],why,note,its=null,ipr=null;
   if(a.job==='Sofa & carpet'){
@@ -1108,11 +1111,18 @@ function cleanOther(a){
     note='Each item has a fixed price for its size. No extra charge for this scope.';
     chk.push('Confirm the items: '+ex.lines.join('; ')+'.');
   }else if(a.job==='Kitchen'){
-    if(a.kjob==='Kitchen cleaning'){var ko=KOPTS[a.kopt];lo=hi=ko[0];mn=ko[2];title='Kitchen cleaning, '+a.kopt.toLowerCase();
-      inc=['Counters, sink and cabinet exterior','Stove area and wall tiles degreasing','Floor scrub and window or exhaust wipe'].concat(a.kopt==='Cabinet exterior and interior'?['Inside of cabinets and drawers']:[]);exc=['Pest control','Chimney and appliances (book them separately)'];
-      why=['The price is fixed for the cabinet cleaning you picked.','Appliances and the chimney are separate jobs, so I did not add them.'];note='A fixed price for this scope. No extra charge.';chk.push('Confirm the cabinet cleaning: '+a.kopt.toLowerCase()+'.')}
-    else if(a.kjob==='Fridge cleaning'){var fk='Fridge, '+a.ftype.toLowerCase(),fp=APP[fk];lo=hi=fp[0];mn=fp[2];title='Fridge cleaning, '+a.ftype.toLowerCase();inc=['Inside and outside cleaning','Shelves and trays washed'];exc=['Spare parts','Repairs'];why=['The price is fixed for the type of fridge you picked.','I added nothing you did not ask for.'];note='A fixed price for this scope. No extra charge.';chk.push('Confirm the fridge type: '+a.ftype.toLowerCase()+'.')}
-    else{var f=KFIX[a.kjob];lo=hi=f[0];mn=f[2];title=a.kjob;inc=f[3];exc=['Spare parts','Repairs'];why=['This is a fixed price for the job you picked.','I added nothing you did not ask for.'];note='A fixed price for this scope. No extra charge.';chk.push('Confirm the job: '+a.kjob.toLowerCase()+'.')}
+    var kps=kjArr(a).map(function(kj){var P={};
+      if(kj==='Kitchen cleaning'){var ko=KOPTS[a.kopt];P.lo=ko[0];P.mn=ko[2];P.title='Kitchen cleaning, '+a.kopt.toLowerCase();
+        P.inc=['Counters, sink and cabinet exterior','Stove area and wall tiles degreasing','Floor scrub and window or exhaust wipe'].concat(a.kopt==='Cabinet exterior and interior'?['Inside of cabinets and drawers']:[]);P.exc=['Pest control','Chimney and appliances (book them separately)'];
+        P.why=['The price is fixed for the cabinet cleaning you picked.','Appliances and the chimney are separate jobs, so I did not add them.'];P.note='A fixed price for this scope. No extra charge.';P.chk='Confirm the cabinet cleaning: '+a.kopt.toLowerCase()+'.'}
+      else if(kj==='Fridge cleaning'){var fk='Fridge, '+a.ftype.toLowerCase(),fp=APP[fk];P.lo=fp[0];P.mn=fp[2];P.title='Fridge cleaning, '+a.ftype.toLowerCase();P.inc=['Inside and outside cleaning','Shelves and trays washed'];P.exc=['Spare parts','Repairs'];P.why=['The price is fixed for the type of fridge you picked.','I added nothing you did not ask for.'];P.note='A fixed price for this scope. No extra charge.';P.chk='Confirm the fridge type: '+a.ftype.toLowerCase()+'.'}
+      else{var f=KFIX[kj];P.lo=f[0];P.mn=f[2];P.title=kj;P.inc=f[3];P.exc=['Spare parts','Repairs'];P.why=['This is a fixed price for the job you picked.','I added nothing you did not ask for.'];P.note='A fixed price for this scope. No extra charge.';P.chk='Confirm the job: '+kj.toLowerCase()+'.'}
+      return P});
+    if(kps.length===1){var P0=kps[0];lo=hi=P0.lo;mn=P0.mn;title=P0.title;inc=P0.inc;exc=P0.exc;why=P0.why;note=P0.note;chk.push(P0.chk)}
+    else{lo=0;mn=0;inc=[];its=[];ipr=[];exc=[];
+      kps.forEach(function(P){lo+=P.lo;mn+=P.mn;its.push(P.title);ipr.push(inr(P.lo));P.inc.forEach(function(x){inc.push(P.title.split(',')[0]+': '+x)});P.exc.forEach(function(x){if(exc.indexOf(x)<0)exc.push(x)})});
+      hi=lo;title='Kitchen: '+kps.length+' jobs';why=['Each job has its own fixed price, so I added up the ones you picked.','Anything you did not tick is not included.'];note='Each job has a fixed price. No extra charge for this scope.';
+      chk.push('Confirm the jobs: '+its.join('; ')+'.')}
   }else if(a.job==='Bathroom'){
     var n=parseInt(a.nb,10),pr=BP[a.btype][n-1];
     lo=hi=pr[0];mn=pr[1];
@@ -2041,11 +2051,11 @@ function catGroups(){
     return out;
   }
   if(j==='Kitchen'){
-    var rows=[R('Kitchen cleaning, cabinet exterior only',KOPTS['Cabinet exterior only'][0],KOPTS['Cabinet exterior only'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior only',KOPTS['Cabinet exterior only'][2]),
-      R('Kitchen cleaning, cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][0],KOPTS['Cabinet exterior and interior'][0],a.kjob==='Kitchen cleaning'&&a.kopt==='Cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][2]),
-      R('Chimney cleaning',KFIX['Chimney cleaning'][0],KFIX['Chimney cleaning'][0],a.kjob==='Chimney cleaning',KFIX['Chimney cleaning'][2]),
-      R('Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][0],KFIX['Chimney and stove cleaning'][0],a.kjob==='Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][2])];
-    FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];rows.push(R('Fridge cleaning, '+f.toLowerCase(),p,p,a.kjob==='Fridge cleaning'&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2]))});
+    var rows=[R('Kitchen cleaning, cabinet exterior only',KOPTS['Cabinet exterior only'][0],KOPTS['Cabinet exterior only'][0],kjHas(a,'Kitchen cleaning')&&a.kopt==='Cabinet exterior only',KOPTS['Cabinet exterior only'][2]),
+      R('Kitchen cleaning, cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][0],KOPTS['Cabinet exterior and interior'][0],kjHas(a,'Kitchen cleaning')&&a.kopt==='Cabinet exterior and interior',KOPTS['Cabinet exterior and interior'][2]),
+      R('Chimney cleaning',KFIX['Chimney cleaning'][0],KFIX['Chimney cleaning'][0],kjHas(a,'Chimney cleaning'),KFIX['Chimney cleaning'][2]),
+      R('Chimney and stove cleaning',KFIX['Chimney and stove cleaning'][0],KFIX['Chimney and stove cleaning'][0],kjHas(a,'Chimney and stove cleaning'),KFIX['Chimney and stove cleaning'][2])];
+    FRIDGES.forEach(function(f){var p=APP['Fridge, '+f.toLowerCase()][0];rows.push(R('Fridge cleaning, '+f.toLowerCase(),p,p,kjHas(a,'Fridge cleaning')&&a.ftype===f,APP['Fridge, '+f.toLowerCase()][2]))});
     out.push({h:'Kitchen jobs',rows:rows});
     return out;
   }
@@ -2142,7 +2152,7 @@ function priceSection(groups){
 
 function pickOpt(q,o){
   if(q.k==='units'){S.ans.units=o;syncAcs();return}
-  if(q.multi){var a=(S.ans[q.k]||[]).slice();var i=a.indexOf(o);if(i>-1)a.splice(i,1);else a.push(o);S.ans[q.k]=a}
+  if(q.multi){var a0=S.ans[q.k],a=Array.isArray(a0)?a0.slice():(a0?[a0]:[]);var i=a.indexOf(o);if(i>-1)a.splice(i,1);else a.push(o);S.ans[q.k]=a}
   else S.ans[q.k]=o;
   if(q.k==='whos'){S.ans.who=S.ans.whos[0]||''}
   if(q.k==='wsecs'){S.ans.wsec=S.ans.wsecs[0]||''}

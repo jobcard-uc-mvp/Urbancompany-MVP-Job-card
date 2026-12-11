@@ -1076,7 +1076,11 @@ function QSF(cat){
     if(kjHas(S.ans,'Fridge cleaning'))q3.push({k:'ftype',q:'Which fridge?',opts:FRIDGES});
     return q3;
   }
-  if(j==='Bathroom')return [first,{k:'btype',q:'Which cleaning?',opts:BJOBS},{k:'nb',q:'How many bathrooms?',opts:['1','2','3','4','5','6']}];
+  if(j==='Bathroom'){var qb=[first,{k:'nb',q:'How many bathrooms?',opts:['1','2','3','4','5','6']}],nbn=parseInt(S.ans.nb,10);
+    if(nbn>=1&&nbn<=6){
+      if(S.ans.btype){for(var bi=1;bi<=nbn;bi++)if(!S.ans['bt:'+bi])S.ans['bt:'+bi]=S.ans.btype;delete S.ans.btype}
+      for(var bj=1;bj<=nbn;bj++)qb.push({k:'bt:'+bj,q:nbn>1?'Bathroom '+bj+': which cleaning?':'Which cleaning?',opts:BJOBS})}
+    return qb}
   if(j==='Appliances'){var q4=[first,{k:'apps',q:'Which appliances?',opts:APPJOB,multi:true}];if((S.ans.apps||[]).indexOf('Fridge')>-1)q4.push({k:'ftype',q:'Which fridge?',opts:FRIDGES});return q4}
   if(j==='Mini services'){var q5=[first,{k:'mini',q:'Which mini services?',opts:MINIOPTS,multi:true}];if((S.ans.mini||[]).indexOf('Ceiling fan cleaning')>-1)q5.push({k:'nfan',q:'How many ceiling fans?',opts:['1','2','3','4','5','6']});(S.ans.mini||[]).forEach(function(x){if(MINI_T[x])q5.push({k:'nq:'+x,q:'How many '+MINI_N[x][1]+'?',opts:['1','2','3','4','5','6']})});return q5}
   return [first];
@@ -1099,6 +1103,7 @@ function extrasOf(a){
   }
   return o;
 }
+function bathTypes(a,n){var o=[];for(var i=1;i<=n;i++)o.push(a['bt:'+i]||a.btype||BJOBS[0]);return o}
 function kjArr(a){var v=a.kjob;return Array.isArray(v)?v:(v?[v]:[])}
 function kjHas(a,x){return kjArr(a).indexOf(x)>-1}
 function cleanOther(a){
@@ -1124,12 +1129,14 @@ function cleanOther(a){
       hi=lo;title='Kitchen: '+kps.length+' jobs';why=['Each job has its own fixed price, so I added up the ones you picked.','Anything you did not tick is not included.'];note='Each job has a fixed price. No extra charge for this scope.';
       chk.push('Confirm the jobs: '+its.join('; ')+'.')}
   }else if(a.job==='Bathroom'){
-    var n=parseInt(a.nb,10),pr=BP[a.btype][n-1];
-    lo=hi=pr[0];mn=pr[1];
-    title=n+' bathroom'+(n>1?'s':'')+', '+a.btype.toLowerCase();
-    inc=a.btype==='Move-in bathroom cleaning'?['Full scrub of floor, walls and fittings','Toilet, washbasin and shower area','Window, exhaust and cabinet cleaning','Stain and hard-water treatment']:['Floor and wall tile cleaning','Toilet and washbasin cleaning','Standard cleaning materials'];
+    var n=parseInt(a.nb,10),bts=bathTypes(a,n),bcnt={};bts.forEach(function(t){bcnt[t]=(bcnt[t]||0)+1});var bkeys=BJOBS.filter(function(t){return bcnt[t]}),mixedB=bkeys.length>1;
+    lo=0;mn=0;bkeys.forEach(function(t){var pr=BP[t][bcnt[t]-1];lo+=pr[0];mn+=pr[1]});hi=lo;
+    if(mixedB){its=[];ipr=[];bkeys.forEach(function(t){its.push(bcnt[t]+' bathroom'+(bcnt[t]>1?'s':'')+', '+t.toLowerCase());ipr.push(inr(BP[t][bcnt[t]-1][0]))})}
+    a={btype:bkeys[0],nb:a.nb};
+    title=mixedB?n+' bathrooms: '+bkeys.map(function(t){return bcnt[t]+' '+t.split(' ')[0].toLowerCase()}).join(', '):n+' bathroom'+(n>1?'s':'')+', '+a.btype.toLowerCase();
+    inc=mixedB?['Intense: floor and wall tile, toilet and washbasin cleaning','Move-in: full scrub of floor, walls and fittings, window, exhaust and cabinet cleaning','Stain and hard-water treatment (move-in)']:a.btype==='Move-in bathroom cleaning'?['Full scrub of floor, walls and fittings','Toilet, washbasin and shower area','Window, exhaust and cabinet cleaning','Stain and hard-water treatment']:['Floor and wall tile cleaning','Toilet and washbasin cleaning','Standard cleaning materials'];
     exc=['Plumbing repairs','Pest control'];
-    why=['The price is fixed for the number of bathrooms you picked.',a.btype==='Move-in bathroom cleaning'?'Move-in cleaning is a fuller scrub for an empty or new home, so it uses the higher rate.':'Intense cleaning is a deeper scrub than a regular clean.'];
+    why=mixedB?['Each type of cleaning has its own fixed price by number of bathrooms, so I added up the two.','Move-in cleaning is a fuller scrub, so it uses the higher rate.']:['The price is fixed for the number of bathrooms you picked.',a.btype==='Move-in bathroom cleaning'?'Move-in cleaning is a fuller scrub for an empty or new home, so it uses the higher rate.':'Intense cleaning is a deeper scrub than a regular clean.'];
     note='The price is set before you book. No extra charge for this scope.';
     chk.push('Confirm the number of bathrooms: '+n+'.');
   }else if(a.job==='Mini services'){
@@ -1927,7 +1934,7 @@ function iPanel(inf,m){
 }
 function chipInfo(q,o){
   if(q.pp){var x=null;q.pp.forEach(function(y){if(y.n===o)x=y});return x?salonInfo(x.s,x.n!==x.s?x.n:null):null}
-  if(q.k==='kjob'||q.k==='btype'||q.k==='apps'||q.k==='mini'||q.k==='sc'||q.k==='fapps')return clInfo(o);
+  if(q.k==='kjob'||q.k==='btype'||/^bt:/.test(q.k)||q.k==='apps'||q.k==='mini'||q.k==='sc'||q.k==='fapps')return clInfo(o);
   if(q.k==='kopt')return clInfo('Kitchen cleaning, '+o.toLowerCase());
   if(S.cat==='clean'&&(q.k==='bhk'||q.k==='furn'))return clInfo('Full home');
   return null;
@@ -1965,7 +1972,7 @@ function chipBreak(q,o){
     return rows.length>1?{t:'Price by option',rows:rows,note:'Pick the option on the next question. Your Job Card shows the exact amount.'}:null}
   if(k==='kjob'&&o==='Kitchen cleaning'){Object.keys(KOPTS).forEach(function(n){rows.push([n,inr(KOPTS[n][0])])});return {t:'Price by option',rows:rows}}
   if((k==='kjob'&&o==='Fridge cleaning')||((k==='apps'||k==='fapps')&&o==='Fridge')){Object.keys(APP).filter(function(n){return /^Fridge/.test(n)}).forEach(function(n){rows.push([n.replace(/^Fridge, /,''),inr(APP[n][0])])});return {t:'Price by fridge type',rows:rows}}
-  if(k==='btype'&&BP[o]){BP[o].forEach(function(r,j){rows.push([(j+1)+(j?' bathrooms':' bathroom'),inr(r[0])])});return {t:'Price by number of bathrooms',rows:rows}}
+  if((k==='btype'||/^bt:/.test(k))&&BP[o]){BP[o].forEach(function(r,j){rows.push([(j+1)+(j?' bathrooms':' bathroom'),inr(r[0])])});return {t:'Price by number of bathrooms',rows:rows}}
   if(k==='mini'&&MINI_T[o]){var mu=MINI_N[o];for(var qi=1;qi<=6;qi++)rows.push([qi+' '+(qi>1?mu[1]:mu[0]),inr(MINI_T[o][0]*qi)]);return {t:'Price by number of '+mu[1],rows:rows}}
   if(k==='mini'&&o==='Ceiling fan cleaning'){FAN_T.forEach(function(r,j){rows.push([(j+1)+(j?' fans':' fan'),inr(r[0])])});return {t:'Price by number of fans',rows:rows}}
   if(k==='sc'){
@@ -2060,8 +2067,9 @@ function catGroups(){
     return out;
   }
   if(j==='Bathroom'){
-    BJOBS.forEach(function(bj){if(a.btype&&a.btype!==bj)return;
-      out.push({h:bj+', by number of bathrooms',rows:BP[bj].map(function(r,i){return R((i+1)+(i?' bathrooms':' bathroom'),r[0],r[0],a.btype===bj&&a.nb===String(i+1),r[1],clInfo(bj))})})});
+    var bn=parseInt(a.nb,10)||0,bts2=bn?bathTypes(a,bn):[],bc2={};bts2.forEach(function(t){bc2[t]=(bc2[t]||0)+1});
+    BJOBS.forEach(function(bj){
+      out.push({h:bj+', by number of bathrooms',rows:BP[bj].map(function(r,i){return R((i+1)+(i?' bathrooms':' bathroom'),r[0],r[0],bc2[bj]===i+1,r[1],clInfo(bj))})})});
     return out;
   }
   if(j==='Appliances'){
@@ -2102,7 +2110,7 @@ function chipPrice(q,o){
   if(k==='kopt')return KOPTS[o]?inr(KOPTS[o][0]):null;
   if(S.cat==='clean'&&k==='bhk'){var f0=S.ans.furn;if(f0){var v0=fhP(fhT(),f0,o);return v0?inr(v0):null}var a1=fhP(fhT(),'Unfurnished',o),a2=fhP(fhT(),'Furnished',o);return a1&&a2?rg(Math.min(a1,a2),Math.max(a1,a2)):null}
   if(S.cat==='clean'&&k==='furn'){var b0=S.ans.bhk;if(b0){var v1=fhP(fhT(),o,b0);return v1?inr(v1):null}var l=fhBhks(S.ans.htype).map(function(b){return fhP(fhT(),o,b)}).filter(Boolean);return l.length?rg(Math.min.apply(null,l),Math.max.apply(null,l)):null}
-  if(k==='btype'&&BP[o])return rg(BP[o][0][0],BP[o][BP[o].length-1][0]);
+  if((k==='btype'||/^bt:/.test(k))&&BP[o])return rg(BP[o][0][0],BP[o][BP[o].length-1][0]);
   if(k==='apps'||k==='fapps'){if(o==='Fridge')return rg(APP['Fridge, single door'][0],APP['Fridge, side by side'][0]);return APP[o]?inr(APP[o][0]):null}
   if(k==='mini'){if(o==='Ceiling fan cleaning')return rg(FAN_T[0][0],FAN_T[FAN_T.length-1][0]);return MINI_T[o]?rg(MINI_T[o][0],MINI_T[o][0]*6):null}
   if(k==='sc'){

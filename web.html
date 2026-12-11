@@ -2266,7 +2266,7 @@ function renderQs(){
   var asked=QSF(S.cat).filter(function(q){return !q.optional});
   var got=asked.filter(function(q){var v=S.ans[q.k];return q.multi?(v&&v.length):!!v}).length;
   if(S.cat==='ac'){syncAcs();var nn=S.ans.acs.length*2,gg=0;S.ans.acs.forEach(function(u){if(!needType(u)||u.type)gg++;if(acIss(u).length&&(!acHas(u,'AC repair')||u.fault))gg++});asked=new Array(1+nn);got=(S.ans.units?1:0)+gg}
-  qnote.textContent=(got?(usedAI?'I filled in '+got+' of '+asked.length+' from your message. ':'I picked up '+got+' of '+asked.length+' from your message. '):'I could not pick anything up from your message. ')+'I only ask what changes the scope or the price. Tap to correct anything.';
+  qnote.textContent=got?(got>=asked.length?'I have pre-selected everything from your message. Please check it, then generate your Job Card.':'I have pre-selected '+got+' of '+asked.length+' things from your message. Please select the remaining ones to generate your Job Card.'):'Please select the options below to generate your Job Card.';
   QSF(S.cat).forEach(function(q){
     var g=el('div','q');g.appendChild(el('b',null,q.q+(q.optional&&q.k.indexOf('mq:')!==0&&q.k.indexOf('oq:')!==0?' (optional)':'')));
     if(q.kind==='num'){

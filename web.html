@@ -1691,6 +1691,8 @@ function pruneAI(r,t){var f=r.f||{},x=t.toLowerCase();
   if(r.cat==='salon'){
     if(!male){['msec','msecs','mst','mtier'].forEach(function(k){delete f[k]});if(f.whos)f.whos=f.whos.filter(function(w){return w!=='Man'});if(f.who==='Man'&&female)f.who='Woman'}
     if(!female&&male){['wsec','wsecs','stier','ltier'].forEach(function(k){delete f[k]});if(f.whos)f.whos=f.whos.filter(function(w){return w!=='Woman'})}
+    if(male&&!female&&f.who==='Woman'){['who','svc','ltier','stier','wsec','wsecs'].forEach(function(k){delete f[k]})}
+    if(female&&!male&&f.who==='Man'){['who','svc','mtier','mst','msec','msecs'].forEach(function(k){delete f[k]})}
     if(f.whos&&f.whos.length<2)delete f.whos;
     if(f.msecs&&f.msecs.length<2&&!f.whos)delete f.msecs;if(f.wsecs&&f.wsecs.length<2&&!f.whos)delete f.wsecs;
     delete f.jobs;

@@ -953,6 +953,10 @@ var FH={"Flat":{"Unfurnished":{"1 BHK":[3699,180],"2 BHK":[4499,300],"3 BHK":[56
 var FAN_T=[[99,10],[198,20],[297,30],[396,40],[495,50],[594,60]];
 var MINI_T={"Bathroom exhaust fan cleaning":[129,10],"Kitchen sink cleaning":[99,10],"Gas stove cleaning":[99,15],"Washbasin cleaning":[89,10],"Ceiling & fan cobweb dusting (up to 1 room)":[199,10],"Mirror cleaning":[59,10],"Glass partition cleaning":[69,15],"Door cleaning":[89,10]};
 var MINIOPTS=['Ceiling fan cleaning'].concat(Object.keys(MINI_T));
+var MINI_N={"Bathroom exhaust fan cleaning":['bathroom exhaust fan','bathroom exhaust fans'],"Kitchen sink cleaning":['kitchen sink','kitchen sinks'],"Gas stove cleaning":['gas stove','gas stoves'],"Washbasin cleaning":['washbasin','washbasins'],"Ceiling & fan cobweb dusting (up to 1 room)":['room','rooms'],"Mirror cleaning":['mirror','mirrors'],"Glass partition cleaning":['glass partition','glass partitions'],"Door cleaning":['door','doors']};
+function miniQty(a,x){var n=parseInt(a['nq:'+x],10);return n>=1&&n<=6?n:1}
+function miniLbl(x,n){var u=MINI_N[x]||['item','items'];return x+', '+n+' '+(n>1?u[1]:u[0])}
+function miniBase(n){var b=n;Object.keys(MINI_T).forEach(function(k){if(n.indexOf(k)===0)b=k});return b}
 function sofaP(t){var r=SOFA_T[parseInt(t,10)]||[0,0];return [r[0],r[0],r[1]]}
 function dtP(t){var r=DT_T[parseInt(t,10)]||[0,0];return [r[0],r[0],r[1]]}
 function fhOf(a){var t=a.htype==='Flat'||!a.htype?'Flat':'Bungalow';var f=a.furn==='Unfurnished'?'Unfurnished':'Furnished';return (FH[t][f]||{})[a.bhk]||null}
@@ -1073,7 +1077,7 @@ function QSF(cat){
   }
   if(j==='Bathroom')return [first,{k:'btype',q:'Which cleaning?',opts:BJOBS},{k:'nb',q:'How many bathrooms?',opts:['1','2','3','4','5','6']}];
   if(j==='Appliances'){var q4=[first,{k:'apps',q:'Which appliances?',opts:APPJOB,multi:true}];if((S.ans.apps||[]).indexOf('Fridge')>-1)q4.push({k:'ftype',q:'Which fridge?',opts:FRIDGES});return q4}
-  if(j==='Mini services'){var q5=[first,{k:'mini',q:'Which mini services?',opts:MINIOPTS,multi:true}];if((S.ans.mini||[]).indexOf('Ceiling fan cleaning')>-1)q5.push({k:'nfan',q:'How many ceiling fans?',opts:['1','2','3','4','5','6']});return q5}
+  if(j==='Mini services'){var q5=[first,{k:'mini',q:'Which mini services?',opts:MINIOPTS,multi:true}];if((S.ans.mini||[]).indexOf('Ceiling fan cleaning')>-1)q5.push({k:'nfan',q:'How many ceiling fans?',opts:['1','2','3','4','5','6']});(S.ans.mini||[]).forEach(function(x){if(MINI_T[x])q5.push({k:'nq:'+x,q:'How many '+MINI_N[x][1]+'?',opts:['1','2','3','4','5','6']})});return q5}
   return [first];
 }
 /* price lines for extras: returns {lo,hi,mn,lines} */
@@ -1120,7 +1124,7 @@ function cleanOther(a){
     chk.push('Confirm the number of bathrooms: '+n+'.');
   }else if(a.job==='Mini services'){
     lo=0;mn=0;inc=[];its=[];ipr=[];
-    (a.mini||[]).forEach(function(x){if(x==='Ceiling fan cleaning'){var nf=parseInt(a.nfan,10)||1,fr=FAN_T[nf-1];lo+=fr[0];mn+=fr[1];inc.push('Ceiling fan cleaning, '+nf+' fan'+(nf>1?'s':''));its.push(inc[inc.length-1]);ipr.push(inr(fr[0]))}else{var m=MINI_T[x];lo+=m[0];mn+=m[1];inc.push(x);its.push(x);ipr.push(inr(m[0]))}});
+    (a.mini||[]).forEach(function(x){if(x==='Ceiling fan cleaning'){var nf=parseInt(a.nfan,10)||1,fr=FAN_T[nf-1];lo+=fr[0];mn+=fr[1];inc.push('Ceiling fan cleaning, '+nf+' fan'+(nf>1?'s':''));its.push(inc[inc.length-1]);ipr.push(inr(fr[0]))}else{var m=MINI_T[x],nq=miniQty(a,x);lo+=m[0]*nq;mn+=m[1]*nq;inc.push(miniLbl(x,nq));its.push(inc[inc.length-1]);ipr.push(inr(m[0]*nq))}});
     hi=lo;title='Mini services: '+(a.mini||[]).length+' item'+((a.mini||[]).length>1?'s':'');if((a.mini||[]).length===1)title=inc[0];
     exc=['Items not selected','Repairs or part replacement'];
     why=['Each small job has its own fixed price, so I added up the ones you picked.','I only included the services you named.'];
@@ -1870,7 +1874,7 @@ function clInfo(name){
   if(/^intense bathroom/.test(l))return {inc:['Floor and wall tile cleaning','Toilet and washbasin cleaning','Standard cleaning materials'],exc:['Plumbing repairs','Pest control']};
   if(/^(microwave|otg|air fryer)/.test(l))return {inc:['Inside and outside cleaning'],exc:CL_APP_EXC};
   if(/^(sofa|carpet|dining table|mattress|single bed|double bed|other furniture|ottoman|recliner|study table)/.test(l))return {inc:['Vacuum and shampoo','Cleaning at the size or type you pick'],exc:CL_ITEM_EXC};
-  if(/^ceiling fan/.test(l)||MINI_T[n]!==undefined)return {inc:[n.replace(/, \d+ fans?$/,'')],exc:['Items not selected','Repairs or part replacement']};
+  if(/^ceiling fan/.test(l)||MINI_T[miniBase(n)]!==undefined)return {inc:[n.replace(/, \d+ [a-z ]+$/,'')],exc:['Items not selected','Repairs or part replacement']};
   return null;
 }
 function salonInfo(svc,variant){
@@ -1952,6 +1956,7 @@ function chipBreak(q,o){
   if(k==='kjob'&&o==='Kitchen cleaning'){Object.keys(KOPTS).forEach(function(n){rows.push([n,inr(KOPTS[n][0])])});return {t:'Price by option',rows:rows}}
   if((k==='kjob'&&o==='Fridge cleaning')||((k==='apps'||k==='fapps')&&o==='Fridge')){Object.keys(APP).filter(function(n){return /^Fridge/.test(n)}).forEach(function(n){rows.push([n.replace(/^Fridge, /,''),inr(APP[n][0])])});return {t:'Price by fridge type',rows:rows}}
   if(k==='btype'&&BP[o]){BP[o].forEach(function(r,j){rows.push([(j+1)+(j?' bathrooms':' bathroom'),inr(r[0])])});return {t:'Price by number of bathrooms',rows:rows}}
+  if(k==='mini'&&MINI_T[o]){var mu=MINI_N[o];for(var qi=1;qi<=6;qi++)rows.push([qi+' '+(qi>1?mu[1]:mu[0]),inr(MINI_T[o][0]*qi)]);return {t:'Price by number of '+mu[1],rows:rows}}
   if(k==='mini'&&o==='Ceiling fan cleaning'){FAN_T.forEach(function(r,j){rows.push([(j+1)+(j?' fans':' fan'),inr(r[0])])});return {t:'Price by number of fans',rows:rows}}
   if(k==='sc'){
     if(o==='Sofa'){Object.keys(SOFA_T).forEach(function(n){rows.push([n+' seater',inr(SOFA_T[n][0])])});return {t:'Price by sofa size',rows:rows}}
@@ -2059,7 +2064,7 @@ function catGroups(){
   if(j==='Mini services'){
     var mr=[];MINIOPTS.forEach(function(x){
       if(x==='Ceiling fan cleaning')FAN_T.forEach(function(f,i){mr.push(R('Ceiling fan cleaning, '+(i+1)+(i?' fans':' fan'),f[0],f[0],(a.mini||[]).indexOf(x)>-1&&a.nfan===String(i+1),f[1],clInfo(x)))});
-      else mr.push(R(x,MINI_T[x][0],MINI_T[x][0],(a.mini||[]).indexOf(x)>-1,MINI_T[x][1],clInfo(x)))});
+      else{var mu2=MINI_N[x];for(var qi=1;qi<=6;qi++)mr.push(R(x+', '+qi+' '+(qi>1?mu2[1]:mu2[0]),MINI_T[x][0]*qi,MINI_T[x][0]*qi,(a.mini||[]).indexOf(x)>-1&&a['nq:'+x]===String(qi),MINI_T[x][1]*qi,clInfo(x)))}});
     out.push({h:'Mini services',rows:mr});
     return out;
   }
@@ -2089,7 +2094,7 @@ function chipPrice(q,o){
   if(S.cat==='clean'&&k==='furn'){var b0=S.ans.bhk;if(b0){var v1=fhP(fhT(),o,b0);return v1?inr(v1):null}var l=fhBhks(S.ans.htype).map(function(b){return fhP(fhT(),o,b)}).filter(Boolean);return l.length?rg(Math.min.apply(null,l),Math.max.apply(null,l)):null}
   if(k==='btype'&&BP[o])return rg(BP[o][0][0],BP[o][BP[o].length-1][0]);
   if(k==='apps'||k==='fapps'){if(o==='Fridge')return rg(APP['Fridge, single door'][0],APP['Fridge, side by side'][0]);return APP[o]?inr(APP[o][0]):null}
-  if(k==='mini'){if(o==='Ceiling fan cleaning')return rg(FAN_T[0][0],FAN_T[FAN_T.length-1][0]);return MINI_T[o]?inr(MINI_T[o][0]):null}
+  if(k==='mini'){if(o==='Ceiling fan cleaning')return rg(FAN_T[0][0],FAN_T[FAN_T.length-1][0]);return MINI_T[o]?rg(MINI_T[o][0],MINI_T[o][0]*6):null}
   if(k==='sc'){
     if(o==='Sofa'){r=rngOf(vals(SOFA_T));return rg(r[0],r[1])}
     if(o==='Carpet'){r=rngOf(CARPET_P.map(function(x){return x[0]}));return rg(r[0],r[1])}

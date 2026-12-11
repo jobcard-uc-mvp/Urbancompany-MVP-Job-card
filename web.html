@@ -956,6 +956,9 @@ var FAN_T=[[99,10],[198,20],[297,30],[396,40],[495,50],[594,60]];
 var MINI_T={"Bathroom exhaust fan cleaning":[129,10],"Kitchen sink cleaning":[99,10],"Gas stove cleaning":[99,15],"Washbasin cleaning":[89,10],"Ceiling & fan cobweb dusting (up to 1 room)":[199,10],"Mirror cleaning":[59,10],"Glass partition cleaning":[69,15],"Door cleaning":[89,10]};
 var MINIOPTS=['Ceiling fan cleaning'].concat(Object.keys(MINI_T));
 var MINI_N={"Bathroom exhaust fan cleaning":['bathroom exhaust fan','bathroom exhaust fans'],"Kitchen sink cleaning":['kitchen sink','kitchen sinks'],"Gas stove cleaning":['gas stove','gas stoves'],"Washbasin cleaning":['washbasin','washbasins'],"Ceiling & fan cobweb dusting (up to 1 room)":['room','rooms'],"Mirror cleaning":['mirror','mirrors'],"Glass partition cleaning":['glass partition','glass partitions'],"Door cleaning":['door','doors']};
+function matQty(a,x){var n=parseInt(a['mq:'+x],10);return n>=1&&n<=6?n:1}
+function matQs(k,list){var o=[];(list||[]).forEach(function(x){o.push({k:'mq:'+x,q:'How many '+x.toLowerCase()+' mattresses?',opts:['1','2','3','4','5','6'],optional:true})});return o}
+function matAdd(add,a,x){var n=matQty(a,x),p=MATT_P[x];add('Mattress cleaning, '+(n>1?n+' ':'')+x.toLowerCase()+(n>1?' mattresses':''),[p[0]*n,p[1]*n,p[2]*n])}
 function miniQty(a,x){var n=parseInt(a['nq:'+x],10);return n>=1&&n<=6?n:1}
 function miniLbl(x,n){var u=MINI_N[x]||['item','items'];return x+', '+n+' '+(n>1?u[1]:u[0])}
 function miniBase(n){var b=n;Object.keys(MINI_T).forEach(function(k){if(n.indexOf(k)===0)b=k});return b}
@@ -1066,6 +1069,7 @@ function cleanJobQs(j,first){
       q.push({k:'fapps',q:'Which appliances need cleaning?',opts:Object.keys(APP),multi:true,optional:true});
       q.push({k:'fsofa',q:'Do you want sofa cleaning?',opts:['None'].concat(SEATS),optional:true});
       q.push({k:'fmat',q:'Do you want mattress cleaning?',opts:['Single bed','Double bed'],multi:true,optional:true});
+      matQs('fmat',S.ans.fmat).forEach(function(z){q.push(z)});
     }
     return q;
   }
@@ -1074,7 +1078,7 @@ function cleanJobQs(j,first){
     if(it.indexOf('Sofa')>-1)q2.push({k:'sofa',q:'How many seater is the sofa?',opts:SEATS});
     if(it.indexOf('Carpet')>-1)q2.push({k:'carpet',q:'How big is the carpet?',opts:CARPETS});
     if(it.indexOf('Dining table')>-1)q2.push({k:'dtable',q:'How many seater is the dining table?',opts:DSEATS});
-    if(it.indexOf('Mattress')>-1)q2.push({k:'mattress',q:'Which mattress?',opts:['Single bed','Double bed'],multi:true});
+    if(it.indexOf('Mattress')>-1){q2.push({k:'mattress',q:'Which mattress?',opts:['Single bed','Double bed'],multi:true});matQs('mattress',S.ans.mattress).forEach(function(z){q2.push(z)})}
     if(it.indexOf('Other furniture')>-1)q2.push({k:'other',q:'Which other furniture?',opts:OTHERS,multi:true});
     return q2;
   }
@@ -1101,13 +1105,13 @@ function extrasOf(a){
   if(a.job==='Full home'){
     (a.fapps||[]).forEach(function(x){add(x+' cleaning',APP[x])});
     if(a.fsofa&&a.fsofa!=='None')add('Sofa cleaning, '+a.fsofa,sofaP(a.fsofa));
-    (a.fmat||[]).forEach(function(x){add('Mattress cleaning, '+x.toLowerCase(),MATT_P[x])});
+    (a.fmat||[]).forEach(function(x){matAdd(add,a,x)});
   }else{
     var it=a.sc||[];
     if(it.indexOf('Sofa')>-1)add('Sofa cleaning, '+a.sofa,sofaP(a.sofa));
     if(it.indexOf('Carpet')>-1)add('Carpet cleaning, '+a.carpet.toLowerCase(),CARPET_P[CARPETS.indexOf(a.carpet)]);
     if(it.indexOf('Dining table')>-1)add('Dining table cleaning, '+a.dtable,dtP(a.dtable));
-    if(it.indexOf('Mattress')>-1)(a.mattress||[]).forEach(function(x){add('Mattress cleaning, '+x.toLowerCase(),MATT_P[x])});
+    if(it.indexOf('Mattress')>-1)(a.mattress||[]).forEach(function(x){matAdd(add,a,x)});
     if(it.indexOf('Other furniture')>-1)(a.other||[]).forEach(function(x){add(x+' cleaning',OTHER_P[x])});
   }
   return o;
@@ -1861,7 +1865,7 @@ function tidyChips(root){
     var mx=0;Array.prototype.forEach.call(cs,function(c){mx=Math.max(mx,c.textContent.length)});
     ch.classList.remove('seg-row','grid2','list');
     if(ch.querySelector('.cpr')){ch.classList.add('list');return}
-    if((n<=3&&mx<=16)||(n<=5&&mx<=3)){ch.classList.add('seg-row');ch.style.setProperty('--n',n)}
+    if(!ch.classList.contains('multi')&&((n<=3&&mx<=16)||(n<=5&&mx<=3))){ch.classList.add('seg-row');ch.style.setProperty('--n',n)}
     else if(mx<=20)ch.classList.add('grid2');
     else ch.classList.add('list');
   });
@@ -2208,7 +2212,7 @@ function renderQs(){
   if(S.cat==='ac'){syncAcs();var nn=S.ans.acs.length*2,gg=0;S.ans.acs.forEach(function(u){if(!needType(u)||u.type)gg++;if(acIss(u).length&&(!acHas(u,'AC repair')||u.fault))gg++});asked=new Array(1+nn);got=(S.ans.units?1:0)+gg}
   qnote.textContent=(got?(usedAI?'I filled in '+got+' of '+asked.length+' from your message. ':'I picked up '+got+' of '+asked.length+' from your message. '):'I could not pick anything up from your message. ')+'I only ask what changes the scope or the price. Tap to correct anything.';
   QSF(S.cat).forEach(function(q){
-    var g=el('div','q');g.appendChild(el('b',null,q.q+(q.optional?' (optional)':'')));
+    var g=el('div','q');g.appendChild(el('b',null,q.q+(q.optional&&q.k.indexOf('mq:')!==0?' (optional)':'')));
     if(q.kind==='num'){
       var ip=el('input','tin');ip.type='number';ip.inputMode='numeric';ip.min='200';ip.max='10000';ip.placeholder='Example: 1200';ip.setAttribute('aria-label',q.q);ip.value=S.ans[q.k]||'';
       ip.addEventListener('input',function(){S.ans[q.k]=ip.value.trim();goCard.disabled=!complete()});

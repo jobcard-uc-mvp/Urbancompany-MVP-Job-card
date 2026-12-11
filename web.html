@@ -942,8 +942,10 @@ var SEATS=[];for(var i=3;i<=12;i++)SEATS.push(i+' seater');
 var DSEATS=[];for(var j=4;j<=10;j++)DSEATS.push(j+' seater');
 var CARPETS=['Extra small (up to 25 sq ft)','Small (25 to 50 sq ft)','Medium (50 to 100 sq ft)','Large (100 to 150 sq ft)','Extra large (150 to 200 sq ft)'];
 var CARPET_P=[[449,449,30],[649,649,40],[849,849,50],[999,999,60],[1179,1179,75]];
-var OTHERS=['Ottoman','Recliner / lounge chair, 1 seater','Recliner / lounge chair, 2 seater','Recliner / lounge chair, 3 seater','Study table and chair'];
-var OTHER_P={"Ottoman":[149,149,15],"Recliner / lounge chair, 1 seater":[299,299,30],"Recliner / lounge chair, 2 seater":[499,499,40],"Recliner / lounge chair, 3 seater":[649,649,50],"Study table and chair":[299,299,25]};
+var OTHERS=['Ottoman','Recliner / lounge chair','Study table and chair'];
+var OTHER_P={"Ottoman":[149,149,15],"Recliner / lounge chair":[299,299,30],"Study table and chair":[299,299,25]};
+function othNorm(l){var o=[];(l||[]).forEach(function(x){if(/^Recliner/.test(x))x=OTHERS[1];if(OTHERS.indexOf(x)>-1&&o.indexOf(x)<0)o.push(x)});return o}
+function othQty(a,x){var n=parseInt(a['oq:'+x],10);return n>=1&&n<=6?n:1}
 var MATT_P={"Single bed":[449,449,40],"Double bed":[749,749,60]};
 var SOFA_T={"3":[449,40],"4":[649,50],"5":[749,60],"6":[899,60],"7":[999,70],"8":[1149,80],"9":[1247,90],"10":[1349,100],"11":[1599,110],"12":[1699,120]},DT_T={"4":[449,30],"5":[499,35],"6":[549,40],"7":[599,45],"8":[649,50],"9":[699,55],"10":[749,60]};
 var KJOBS=['Kitchen cleaning','Chimney cleaning','Chimney and stove cleaning','Fridge cleaning'];
@@ -1061,7 +1063,7 @@ function QSF(cat){
   S.ans.jobs.forEach(function(jj){cleanJobQs(jj,first).slice(1).forEach(function(q){if(!seenq[q.k]){seenq[q.k]=1;outq.push(q)}})});
   return outq;
 }
-function cleanNorm(){var A=S.ans;A.jobs=A.jobs||[];if(A.job&&A.jobs.indexOf(A.job)<0)A.jobs.push(A.job)}
+function cleanNorm(){var A=S.ans;if(A.other)A.other=othNorm(A.other);A.jobs=A.jobs||[];if(A.job&&A.jobs.indexOf(A.job)<0)A.jobs.push(A.job)}
 function cleanJobQs(j,first){
   if(j==='Full home'){
     var q=[first,{k:'htype',q:'What type of home is it?',opts:['Flat','Bungalow','Duplex']},{k:'bhk',q:'How big is the home?',opts:fhBhks(S.ans.htype)},{k:'furn',q:'How is it furnished?',opts:['Unfurnished','Furnished']}];
@@ -1079,7 +1081,7 @@ function cleanJobQs(j,first){
     if(it.indexOf('Carpet')>-1)q2.push({k:'carpet',q:'How big is the carpet?',opts:CARPETS});
     if(it.indexOf('Dining table')>-1)q2.push({k:'dtable',q:'How many seater is the dining table?',opts:DSEATS});
     if(it.indexOf('Mattress')>-1){q2.push({k:'mattress',q:'Which mattress?',opts:['Single bed','Double bed'],multi:true});matQs('mattress',S.ans.mattress).forEach(function(z){q2.push(z)})}
-    if(it.indexOf('Other furniture')>-1)q2.push({k:'other',q:'Which other furniture?',opts:OTHERS,multi:true});
+    if(it.indexOf('Other furniture')>-1){q2.push({k:'other',q:'Which other furniture?',opts:OTHERS,multi:true});othNorm(S.ans.other).forEach(function(x){q2.push({k:'oq:'+x,q:'How many '+(x==='Ottoman'?'ottomans':x==='Study table and chair'?'study tables and chairs':'recliners / lounge chairs')+'?',opts:['1','2','3','4','5','6'],optional:true})})}
     return q2;
   }
   if(j==='Kitchen'){
@@ -1112,7 +1114,7 @@ function extrasOf(a){
     if(it.indexOf('Carpet')>-1)add('Carpet cleaning, '+a.carpet.toLowerCase(),CARPET_P[CARPETS.indexOf(a.carpet)]);
     if(it.indexOf('Dining table')>-1)add('Dining table cleaning, '+a.dtable,dtP(a.dtable));
     if(it.indexOf('Mattress')>-1)(a.mattress||[]).forEach(function(x){matAdd(add,a,x)});
-    if(it.indexOf('Other furniture')>-1)(a.other||[]).forEach(function(x){add(x+' cleaning',OTHER_P[x])});
+    if(it.indexOf('Other furniture')>-1)othNorm(a.other).forEach(function(x){var n=othQty(a,x),p=OTHER_P[x];add(x+' cleaning'+(n>1?', '+n:''),[p[0]*n,p[1]*n,p[2]*n])});
   }
   return o;
 }
@@ -1576,7 +1578,7 @@ function parseLocal(t){
     if(jl.length){r.f.job=jl[0];if(jl.length>1)r.f.jobs=jl.slice()}
     if(JH('Sofa & carpet')){var sc=[];
       if(/sofa/.test(s))sc.push('Sofa');if(/(carpet|\brug\b)/.test(s))sc.push('Carpet');if(/dining table/.test(s))sc.push('Dining table');if(/mattress/.test(s))sc.push('Mattress');
-      var oth=[];if(/ottoman/.test(s))oth.push('Ottoman');var rc=s.match(/(\d)\s*-?\s*seater[^,.]{0,12}(recliner|lounge)|(recliner|lounge)[^\d]{0,12}(\d)\s*-?\s*seater/);if(rc){var rn=parseInt(rc[1]||rc[4],10);if(rn>=1&&rn<=3)oth.push(OTHERS[rn])}if(/study table/.test(s))oth.push('Study table and chair');if(oth.length||/(recliner|lounge chair)/.test(s))sc.push('Other furniture');
+      var oth=[];if(/ottoman/.test(s))oth.push('Ottoman');if(/(recliner|lounge chair)/.test(s))oth.push(OTHERS[1]);if(/study table/.test(s))oth.push('Study table and chair');if(oth.length||/(recliner|lounge chair)/.test(s))sc.push('Other furniture');
       r.f.sc=sc;if(oth.length)r.f.other=oth;
       m=s.match(/(\d+)\s*-?\s*seater\s*sofa|sofa[^\d]{0,12}(\d+)\s*-?\s*seater/);if(m){var sn=parseInt(m[1]||m[2],10);if(sn>=1&&sn<=12)r.f.sofa=sn+' seater'}
       m=s.match(/dining\s*table[^\d]{0,15}(\d+)\s*-?\s*seater|(\d+)\s*-?\s*seater\s*dining/);if(m){var dn=parseInt(m[1]||m[2],10);if(dn>=2&&dn<=10)r.f.dtable=dn+' seater'}
@@ -1998,7 +2000,7 @@ function chipBreak(q,o){
     if(o==='Carpet'){CARPETS.forEach(function(n,j){rows.push([n,inr(CARPET_P[j][0])])});return {t:'Price by carpet size',rows:rows}}
     if(o==='Dining table'){Object.keys(DT_T).forEach(function(n){rows.push([n+' seater',inr(DT_T[n][0])])});return {t:'Price by table size',rows:rows}}
     if(o==='Mattress'){Object.keys(MATT_P).forEach(function(n){rows.push([n,inr(MATT_P[n][0])])});return {t:'Price by bed size',rows:rows}}
-    if(o==='Other furniture'){Object.keys(OTHER_P).forEach(function(n){rows.push([n,inr(OTHER_P[n][0])])});return {t:'Price by item',rows:rows}}
+    if(o==='Other furniture'){Object.keys(OTHER_P).forEach(function(n){rows.push([n+' (each, up to 6)',inr(OTHER_P[n][0])+' each'])});return {t:'Price by item',rows:rows}}
   }
   if(S.cat==='clean'&&k==='bhk'&&!S.ans.furn){['Unfurnished','Furnished'].forEach(function(f){var v=fhP(fhT(),f,o);if(v)rows.push([f,inr(v)])});return rows.length>1?{t:'Price by furnishing',rows:rows}:null}
   if(S.cat==='clean'&&k==='furn'&&!S.ans.bhk){fhBhks(S.ans.htype).forEach(function(b){var v=fhP(fhT(),o,b);if(v)rows.push([b,inr(v)])});return {t:'Price by home size',rows:rows}}
@@ -2048,7 +2050,7 @@ function catGroups(){
   function appRows(on){return Object.keys(APP).map(function(k){return R(k.replace(/^Fridge, /,'Fridge: '),APP[k][0],APP[k][0],on&&on.indexOf(k)>-1,APP[k][2],clInfo(k))})}
   if(!j){
     var allFH=[];Object.keys(FH).forEach(function(ty){Object.keys(FH[ty]).forEach(function(f){allFH=allFH.concat(vals(FH[ty][f]))})});
-    var sc=rngOf(vals(SOFA_T).concat(vals(DT_T),vals(MATT_P),vals(OTHER_P),CARPET_P.map(function(x){return x[0]})));
+    var sc=rngOf(vals(SOFA_T).concat(vals(DT_T),vals(MATT_P),vals(OTHER_P).map(function(v){return v*6}),CARPET_P.map(function(x){return x[0]})));
     var kt=rngOf(vals(KFIX).concat(vals(KOPTS),[APP['Fridge, single door'][0],APP['Fridge, double door'][0],APP['Fridge, side by side'][0]]));
     var bt=rngOf(BP['Intense bathroom cleaning'].concat(BP['Move-in bathroom cleaning']).map(function(x){return x[0]}));
     var ap=rngOf(vals(APP));
@@ -2073,7 +2075,7 @@ function catGroups(){
     if(all||it.indexOf('Carpet')>-1)out.push({h:'Carpet cleaning, by size',rows:CARPETS.map(function(c,i){return R(c,CARPET_P[i][0],CARPET_P[i][0],a.carpet===c,CARPET_P[i][2],clInfo('Carpet'))})});
     if(all||it.indexOf('Dining table')>-1)out.push({h:'Dining table cleaning, by seater',rows:DSEATS.map(function(x){var p=dtP(x)[0];return R(x,p,p,a.dtable===x,dtP(x)[2],clInfo('Dining table'))})});
     if(all||it.indexOf('Mattress')>-1)out.push({h:'Mattress cleaning',rows:['Single bed','Double bed'].map(function(x){return R(x,MATT_P[x][0],MATT_P[x][0],(a.mattress||[]).indexOf(x)>-1,MATT_P[x][2],clInfo('Mattress'))})});
-    if(all||it.indexOf('Other furniture')>-1)out.push({h:'Other furniture cleaning',rows:OTHERS.map(function(x){return R(x,OTHER_P[x][0],OTHER_P[x][0],(a.other||[]).indexOf(x)>-1,OTHER_P[x][2],clInfo('Other furniture'))})});
+    if(all||it.indexOf('Other furniture')>-1){var orw=[];OTHERS.forEach(function(x){for(var qi=1;qi<=6;qi++)orw.push(R(x+', '+qi,OTHER_P[x][0]*qi,OTHER_P[x][0]*qi,othNorm(a.other).indexOf(x)>-1&&othQty(a,x)===qi,OTHER_P[x][2]*qi,clInfo('Other furniture')))});out.push({h:'Other furniture cleaning',rows:orw})}
     return out;
   }
   if(j==='Kitchen'){
@@ -2137,7 +2139,7 @@ function chipPrice(q,o){
     if(o==='Carpet'){r=rngOf(CARPET_P.map(function(x){return x[0]}));return rg(r[0],r[1])}
     if(o==='Dining table'){r=rngOf(vals(DT_T));return rg(r[0],r[1])}
     if(o==='Mattress'){r=rngOf(vals(MATT_P));return rg(r[0],r[1])}
-    if(o==='Other furniture'){r=rngOf(vals(OTHER_P));return rg(r[0],r[1])}
+    if(o==='Other furniture'){r=rngOf(vals(OTHER_P));return rg(r[0],r[1]*6)}
   }
   return null;
 }
@@ -2212,7 +2214,7 @@ function renderQs(){
   if(S.cat==='ac'){syncAcs();var nn=S.ans.acs.length*2,gg=0;S.ans.acs.forEach(function(u){if(!needType(u)||u.type)gg++;if(acIss(u).length&&(!acHas(u,'AC repair')||u.fault))gg++});asked=new Array(1+nn);got=(S.ans.units?1:0)+gg}
   qnote.textContent=(got?(usedAI?'I filled in '+got+' of '+asked.length+' from your message. ':'I picked up '+got+' of '+asked.length+' from your message. '):'I could not pick anything up from your message. ')+'I only ask what changes the scope or the price. Tap to correct anything.';
   QSF(S.cat).forEach(function(q){
-    var g=el('div','q');g.appendChild(el('b',null,q.q+(q.optional&&q.k.indexOf('mq:')!==0?' (optional)':'')));
+    var g=el('div','q');g.appendChild(el('b',null,q.q+(q.optional&&q.k.indexOf('mq:')!==0&&q.k.indexOf('oq:')!==0?' (optional)':'')));
     if(q.kind==='num'){
       var ip=el('input','tin');ip.type='number';ip.inputMode='numeric';ip.min='200';ip.max='10000';ip.placeholder='Example: 1200';ip.setAttribute('aria-label',q.q);ip.value=S.ans[q.k]||'';
       ip.addEventListener('input',function(){S.ans[q.k]=ip.value.trim();goCard.disabled=!complete()});

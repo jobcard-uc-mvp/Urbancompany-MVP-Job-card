@@ -1571,14 +1571,15 @@ function parseLocal(t){
       if(L.length>1){r.f.issues=L;r.f.issue=L[0];if(L.indexOf('AC repair')<0)delete r.f.fault}})();
   }
   if(r.cat==='clean'){
-    var jl=[],miniHit=/(ceiling fan|exhaust fan|sink|gas stove|washbasin|wash basin|cobweb|mirror|glass partition|door cleaning|mini service)/.test(s);
+    var sM=s.replace(/wash\s*basin/g,'washbasin'),sF=sM.replace(/exhaust\s*fans?/g,' '),sK=sM.replace(/kitchen\s*sink/g,'sink').replace(/gas\s*stove/g,'stove'),sB=sM.replace(/bathroom\s*exhaust\s*fan/g,' ');
+    var miniHit=/(ceiling fan|exhaust fan|\bsink\b|gas stove|washbasin|cobweb|mirrors?\b|glass partition|\bdoors?\b|mini service)/.test(sM)||/\bfans?\b/.test(sF);var jl=[];
     if(/(full home|whole home|entire home|house clean|home clean|bhk)/.test(s))jl=['Full home'];
     else{
       if(/(sofa|carpet|\brug\b|mattress|dining table|ottoman|recliner|lounge chair|study table)/.test(s))jl.push('Sofa & carpet');
-      if(/(kitchen|chimney)/.test(s)&&!/(gas stove|sink)/.test(s))jl.push('Kitchen');
-      if(/(fridge|refrigerator|microwave|\botg\b|air fryer|appliance)/.test(s)&&!/kitchen/.test(s))jl.push('Appliances');
+      if(/(kitchen|chimney)/.test(sK))jl.push('Kitchen');
+      if(/(fridge|refrigerator|microwave|\botg\b|air fryer|appliance)/.test(s)&&(!/kitchen/.test(sK)||/(microwave|\botg\b|air fryer)/.test(s)))jl.push('Appliances');
       if(miniHit)jl.push('Mini services');
-      if(/(bathroom|toilet|washroom)/.test(s)&&(!miniHit||/(intense|move.?in|deep clean|\d\s*bathrooms?|toilet|washroom)/.test(s)))jl.push('Bathroom');
+      if(/(bathroom|toilet|washroom)/.test(sB)&&(!miniHit||/(intense|move.?in|deep clean|\d\s*bathrooms?|toilet|washroom|bathroom\s*clean|clean\w*\s+(my |the |our )?(\w+ )?bathroom)/.test(sB)))jl.push('Bathroom');
       if(!jl.length&&/deep clean/.test(s))jl=['Full home'];
     }
     function JH(x){return jl.indexOf(x)>-1}
@@ -1605,10 +1606,10 @@ function parseLocal(t){
     if(JH('Bathroom')){if(/move.?in/.test(s))r.f.btype='Move-in bathroom cleaning';else if(/(intense|deep)/.test(s))r.f.btype='Intense bathroom cleaning'}
     if(JH('Full home')){if(/bungalow/.test(s))r.f.htype='Bungalow';else if(/duplex/.test(s))r.f.htype='Duplex';else if(/(flat|apartment)/.test(s))r.f.htype='Flat'}
     var ap=[];
-    if(JH('Appliances')){if(/(fridge|refrigerator)/.test(s)){ap.push('Fridge');var fz=/side.?by.?side/.test(s)?'Side by side':/double/.test(s)?'Double door':/single/.test(s)?'Single door':null;if(fz)r.f.ftype=fz}if(/microwave/.test(s))ap.push('Microwave');if(/\botg\b/.test(s))ap.push('OTG');if(/air fryer/.test(s))ap.push('Air fryer');if(ap.length)r.f.apps=ap}
+    if(JH('Appliances')){if(/(fridge|refrigerator)/.test(s)&&!JH('Kitchen')){ap.push('Fridge');var fz=/side.?by.?side/.test(s)?'Side by side':/double/.test(s)?'Double door':/single/.test(s)?'Single door':null;if(fz)r.f.ftype=fz}if(/microwave/.test(s))ap.push('Microwave');if(/\botg\b/.test(s))ap.push('OTG');if(/air fryer/.test(s))ap.push('Air fryer');if(ap.length)r.f.apps=ap}
     if(JH('Kitchen')&&kjHas(r.f,'Fridge cleaning')){var fz2=/side.?by.?side/.test(s)?'Side by side':/double/.test(s)?'Double door':/single/.test(s)?'Single door':null;if(fz2)r.f.ftype=fz2}
     if(JH('Kitchen')&&kjHas(r.f,'Kitchen cleaning')){if(/(interior|inside|exterior and)/.test(s))r.f.kopt='Cabinet exterior and interior';else if(/(exterior|outside)/.test(s))r.f.kopt='Cabinet exterior only'}
-    if(JH('Mini services')){var mn=[];if((/ceiling fan/.test(s)||(/\bfans?\b/.test(s)&&!/exhaust/.test(s)))&&!/cobweb/.test(s))mn.push('Ceiling fan cleaning');Object.keys(MINI_T).forEach(function(k){var key=k.toLowerCase().replace(/ \(up to 1 room\)/,'').replace('ceiling & fan cobweb dusting','cobweb').replace('bathroom exhaust fan','exhaust fan');if(s.indexOf(key.split(' cleaning')[0])>-1&&mn.indexOf(k)<0)mn.push(k)});if(mn.length)r.f.mini=mn;var fm=s.match(/(\d|one|two|three|four|five|six)\s*(?:ceiling\s*)?fans?/);if(fm){var fnn=W[fm[1]]||parseInt(fm[1],10);if(fnn>=1&&fnn<=6)r.f.nfan=String(fnn)}}
+    if(JH('Mini services')){var mn=[];if((/ceiling fan/.test(s)||/\bfans?\b/.test(sF))&&!/cobweb/.test(s))mn.push('Ceiling fan cleaning');if(/\bsink\b/.test(sM)&&mn.indexOf('Kitchen sink cleaning')<0)mn.push('Kitchen sink cleaning');Object.keys(MINI_T).forEach(function(k){var key=k.toLowerCase().replace(/ \(up to 1 room\)/,'').replace('ceiling & fan cobweb dusting','cobweb').replace('bathroom exhaust fan','exhaust fan');if(sM.indexOf(key.split(' cleaning')[0])>-1&&mn.indexOf(k)<0)mn.push(k)});if(mn.length)r.f.mini=mn;var fm=s.match(/(\d|one|two|three|four|five|six)\s*(?:ceiling\s*)?fans?/);if(fm){var fnn=W[fm[1]]||parseInt(fm[1],10);if(fnn>=1&&fnn<=6)r.f.nfan=String(fnn)}}
     m=s.match(/(\d|one|two|three|four|five|six)\s*(?:bathrooms?|toilets?|washrooms?)/);if(m){var nb=W[m[1]]||parseInt(m[1],10);if(nb>=1&&nb<=6)r.f.nb=String(nb)}
     m=s.match(/([1-5])\s*-?\s*bhk/);if(m)r.f.bhk=m[1]+' BHK';
     m=s.match(/(\d[\d,]{2,5})\s*(?:sq\.?\s*ft|sqft|square\s*feet|sq\s*feet)/);if(m){var ar=parseInt(m[1].replace(/,/g,''),10);if(ar>=200&&ar<=10000)r.f.area=String(ar)}
@@ -1616,7 +1617,7 @@ function parseLocal(t){
     else if(/furnished/.test(s))r.f.furn='Furnished';
   }
   if(r.cat==='salon'){
-    if(/(woman|women|womn|she\b|her\b|girl|female|ladies|lady|wife|mother|mom|sister|daughter)/.test(s))r.f.who='Woman';
+    if(/(woman|women|womn|\bshe\b|\bher\b|girl|female|ladies|lady|wife|mother|\bmom\b|sister|daughter)/.test(s))r.f.who='Woman';
     else if(/(\bman\b|\bmen\b|\bmens\b|\bgents?\b|gentlemen|\bhe\b|\bhim\b|\bguy|male|beard|shave|husband|father|dad|brother|\bson\b|\bboys?\b)/.test(s))r.f.who='Man';
     if(r.f.who==='Man'){if(/\bspa\b/.test(s)||(/(massage|therapy)/.test(s)&&!/(salon|head|face|neck|shoulder|foot|calf)/.test(s)))r.f.msec=MSECS[1];else if(/(salon|hair|beard|shave|facial|clean ?up|detan|pedicure|manicure|colou?r|trim)/.test(s))r.f.msec=MSECS[0];if(/royal/.test(s)){r.f.mtier='Royale';r.f.mst='Royale'}else if(/prime/.test(s)){r.f.mtier='Prime';r.f.mst='Prime'}}
     var sv=[];
@@ -1686,6 +1687,20 @@ function salonMulti(s,f){
 }
 /* drop things the AI added that the customer did not ask for */
 function pruneAI(r,t){var f=r.f||{},x=t.toLowerCase();
+  var male=/(\bman\b|\bmen\b|\bmale\b|\bgents?\b|\bboys?\b|husband|father|\bdad\b|brother|\bson\b|\bhim\b|\bhis\b|beard|shave|moustache|mustache)/.test(x),female=/(woman|women|female|ladies|lady|\bgirls?\b|\bshe\b|\bher\b|wife|mother|\bmom\b|\bmum\b|sister|daughter)/.test(x);
+  if(r.cat==='salon'){
+    if(!male){['msec','msecs','mst','mtier'].forEach(function(k){delete f[k]});if(f.whos)f.whos=f.whos.filter(function(w){return w!=='Man'});if(f.who==='Man'&&female)f.who='Woman'}
+    if(!female&&male){['wsec','wsecs','stier','ltier'].forEach(function(k){delete f[k]});if(f.whos)f.whos=f.whos.filter(function(w){return w!=='Woman'})}
+    if(f.whos&&f.whos.length<2)delete f.whos;
+    if(f.msecs&&f.msecs.length<2&&!f.whos)delete f.msecs;if(f.wsecs&&f.wsecs.length<2&&!f.whos)delete f.wsecs;
+    delete f.jobs;
+  }
+  if(r.cat==='clean'){
+    if(f.kjob){f.kjob=f.kjob.filter(function(k){return k!=='Kitchen cleaning'||/kitchen/.test(x)});if(!f.kjob.length)delete f.kjob}
+    if(f.jobs){f.jobs=f.jobs.filter(function(j){return j==='Kitchen'?(f.kjob&&f.kjob.length)||/(kitchen|chimney|stove|hob)/.test(x):j==='Bathroom'?/(bathroom|toilet|washroom|bath room)/.test(x):j==='Full home'?/(full home|whole home|whole house|entire|bhk|move.?in|move.?out|deep clean|full house|full flat)/.test(x):true})}
+    var D=[];if(f.mini&&f.mini.length)D.push('Mini services');if((f.sc&&f.sc.length)||(f.mattress&&f.mattress.length)||(f.other&&f.other.length))D.push('Sofa & carpet');if(f.apps&&f.apps.length)D.push('Appliances');if(f.kjob&&f.kjob.length)D.push('Kitchen');
+    if(D.length){var J0=(f.jobs||(f.job?[f.job]:[])).slice();D.forEach(function(d){if(J0.indexOf(d)<0)J0.push(d)});if(J0.length>1){f.jobs=J0;f.job=J0[0]}else if(J0.length){f.job=J0[0]}}
+  }
   if(f.issues){var L=f.issues.filter(function(i){return i!=='AC repair'||/(repair|fix|broken|not working|cool|noise|noisy|leak|smell|problem|issue|fault|power|not start)/.test(x)});
     if(L.length>1){f.issues=L;f.issue=L[0]}else{delete f.issues;f.issue=L[0]||f.issue;if(L.length&&L[0]!=='AC repair')delete f.fault}}
   if(f.jobs){var J=f.jobs.filter(function(j){return j==='Appliances'?(f.apps&&f.apps.length)||/(fridge|refrigerator|microwave|otg|air fryer|appliance)/.test(x):j==='Mini services'?(f.mini&&f.mini.length):j==='Sofa & carpet'?((f.sc&&f.sc.length)||(f.mattress&&f.mattress.length)||(f.other&&f.other.length)):true});

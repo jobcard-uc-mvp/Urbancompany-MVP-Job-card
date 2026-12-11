@@ -1684,6 +1684,14 @@ function salonMulti(s,f){
   if(ms.length>1||(hasW&&hasM&&ms.length)){f.msecs=ms;f.msec=ms[0]}
   if(hasW&&hasM&&!f.who)f.who='Woman';
 }
+/* drop things the AI added that the customer did not ask for */
+function pruneAI(r,t){var f=r.f||{},x=t.toLowerCase();
+  if(f.issues){var L=f.issues.filter(function(i){return i!=='AC repair'||/(repair|fix|broken|not working|cool|noise|noisy|leak|smell|problem|issue|fault|power|not start)/.test(x)});
+    if(L.length>1){f.issues=L;f.issue=L[0]}else{delete f.issues;f.issue=L[0]||f.issue;if(L.length&&L[0]!=='AC repair')delete f.fault}}
+  if(f.jobs){var J=f.jobs.filter(function(j){return j==='Appliances'?(f.apps&&f.apps.length)||/(fridge|refrigerator|microwave|otg|air fryer|appliance)/.test(x):j==='Mini services'?(f.mini&&f.mini.length):j==='Sofa & carpet'?((f.sc&&f.sc.length)||(f.mattress&&f.mattress.length)||(f.other&&f.other.length)):true});
+    if(J.length>1){f.jobs=J;f.job=J[0]}else{delete f.jobs;if(J.length)f.job=J[0]}}
+  else if(f.job==='Appliances'&&!(f.apps&&f.apps.length)&&!/(fridge|refrigerator|microwave|otg|air fryer|appliance)/.test(x))delete f.job;
+}
 function cleanAI(o){
   if(!o||typeof o!=='object')return null;
   var cat=['ac','clean','salon'].indexOf(o.category)>-1?o.category:null,f={};
@@ -1736,6 +1744,7 @@ goQ.addEventListener('click',function(){
   var local=parseLocal(t);
   var run=sampleFn?aiRead(t).then(function(o){usedAI=true;return cleanAI(o)}).catch(function(){return null}):Promise.resolve(null);
   run.then(function(r){
+    if(r)pruneAI(r,t);
     var res;
     if(r&&r.cat){res=r;if(local.cat===r.cat){res={cat:r.cat,f:Object.assign({},local.f,r.f)};['whos','wsecs','msecs','jobs','sc','mattress','other','kjob','apps','mini','issues'].forEach(function(k){var a=local.f[k],b=r.f[k];if(Array.isArray(a)&&Array.isArray(b))res.f[k]=a.concat(b.filter(function(x){return a.indexOf(x)<0}))})}}
     else if(r)res={cat:local.cat,f:Object.assign({},local.f,r.f)};

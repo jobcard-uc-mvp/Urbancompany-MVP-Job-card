@@ -958,69 +958,90 @@ function fhOf(a){var t=a.htype==='Flat'||!a.htype?'Flat':'Bungalow';var f=a.furn
 function fhBhks(ht){return ht&&ht!=='Flat'?['2 BHK','3 BHK','4 BHK','5 BHK']:['1 BHK','2 BHK','3 BHK','4 BHK','5 BHK']}
 var SC_ITEMS=['Sofa','Carpet','Dining table','Mattress','Other furniture'];
 var FULLQS=[];
-function QSF(cat){
-  if(cat==='salon'){
-    var qs=[{k:'who',q:'Who is it for?',opts:['Woman','Man']}],w=S.ans.who;
+function salonNorm(){var A=S.ans;A.whos=A.whos||[];A.wsecs=A.wsecs||[];A.msecs=A.msecs||[];
+  if(A.who&&A.whos.indexOf(A.who)<0)A.whos.push(A.who);
+  if(A.wsec&&A.wsecs.indexOf(A.wsec)<0)A.wsecs.push(A.wsec);
+  if(A.msec&&A.msecs.indexOf(A.msec)<0)A.msecs.push(A.msec)}
+function salonParts(){salonNorm();var A=S.ans,p=[];
+  if(A.whos.indexOf('Woman')>-1)A.wsecs.forEach(function(s){p.push({who:'Woman',wsec:s,msec:''})});
+  if(A.whos.indexOf('Man')>-1)A.msecs.forEach(function(s){p.push({who:'Man',wsec:'',msec:s})});
+  return p}
+function salonPartQs(qs,v){var w=v.who;
     if(w==='Man'){
-      qs.push({k:'msec',q:'Which service do you want?',opts:MSECS});
-      if(S.ans.msec===MSECS[0]){
+      if(v.msec===MSECS[0]){
         qs.push({k:'mtier',q:'Which salon range?',opts:['Royale','Prime']});
-        var mt=S.ans.mtier,mm=MSAL[mt];
+        var mt=v.mtier,mm=MSAL[mt];
         if(mm){
           qs.push({k:'mcat',q:'What do you need?',opts:mm.map(function(x){return x.c}),multi:true});
-          mm.forEach(function(c){if((S.ans.mcat||[]).indexOf(c.c)<0)return;
+          mm.forEach(function(c){if((v.mcat||[]).indexOf(c.c)<0)return;
             qs.push({k:'mi:'+mt+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
-            c.i.forEach(function(it){if(it.v&&(S.ans['mi:'+mt+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mv:'+mt+':'+it.n,q:it.n+': which option?',opts:it.v,pp:PPV(it)})});
+            c.i.forEach(function(it){if(it.v&&(v['mi:'+mt+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mv:'+mt+':'+it.n,q:it.n+': which option?',opts:it.v,pp:PPV(it)})});
           });
         }
-      }else if(S.ans.msec===MSECS[1]){
+      }else if(v.msec===MSECS[1]){
         qs.push({k:'mst',q:'Which spa range?',opts:['Royale','Prime']});
-        var st=S.ans.mst,sm=MSPA[st];
+        var st=v.mst,sm=MSPA[st];
         if(sm){
           qs.push({k:'msc',q:'What do you need?',opts:sm.map(function(x){return x.c}),multi:true});
-          sm.forEach(function(c){if((S.ans.msc||[]).indexOf(c.c)<0)return;
+          sm.forEach(function(c){if((v.msc||[]).indexOf(c.c)<0)return;
             qs.push({k:'ms:'+st+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
-            c.i.forEach(function(it){if(it.v&&(S.ans['ms:'+st+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mx:'+st+':'+c.c+':'+it.n,q:c.c+', '+it.n+': how long?',opts:it.v,pp:PPV(it)})});
+            c.i.forEach(function(it){if(it.v&&(v['ms:'+st+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'mx:'+st+':'+c.c+':'+it.n,q:c.c+', '+it.n+': how long?',opts:it.v,pp:PPV(it)})});
           });
         }
       }
     }
     else if(w==='Woman'){
-      qs.push({k:'wsec',q:'Which service do you want?',opts:WSECS});
-      var sec=S.ans.wsec;
+      var sec=v.wsec;
       if(sec===WSECS[0]){
         qs.push({k:'ltier',q:'Which salon range?',opts:['Luxe','Prime']});
-        if(LSAL[S.ans.ltier])qs.push({k:'lsv',q:'Which services?',opts:LSAL[S.ans.ltier].map(function(x){return x.n}),multi:true});
-        var LT=subTbl(S.ans);Object.keys(LT).forEach(function(svc){if(!subOn(S.ans,svc))return;
+        if(LSAL[v.ltier])qs.push({k:'lsv',q:'Which services?',opts:LSAL[v.ltier].map(function(x){return x.n}),multi:true});
+        var LT=subTbl(v);Object.keys(LT).forEach(function(svc){if(!subOn(v,svc))return;
           qs.push({k:'lss:'+svc,q:svc+': which services?',opts:LT[svc].map(function(x){return x.n}),multi:true,pp:PPI(LT[svc])});
-          LT[svc].forEach(function(it){if(!it.v||(S.ans['lss:'+svc]||[]).indexOf(it.n)<0)return;
+          LT[svc].forEach(function(it){if(!it.v||(v['lss:'+svc]||[]).indexOf(it.n)<0)return;
             qs.push({k:'lv:'+svc+':'+it.n,q:it.n+(it.m?': which areas?':': which option?'),opts:it.v.map(function(x){return x.v}),multi:!!it.m,pp:PPV(it)})});
         });
-        if(waxOn(S.ans)){
+        if(waxOn(v)){
           qs.push({k:'wxs',q:'Waxing & threading: which services?',opts:WAXM.map(function(x){return x.n}),multi:true,pp:PPI(WAXM)});
-          WAXM.forEach(function(it){if((S.ans.wxs||[]).indexOf(it.n)<0)return;
+          WAXM.forEach(function(it){if((v.wxs||[]).indexOf(it.n)<0)return;
             qs.push({k:'wv:'+it.n,q:it.n+(it.m?': which areas?':': which wax?'),opts:it.v.map(function(x){return x.v}),multi:!!it.m,pp:PPV(it)})});
         }
       }
       else if(sec===WSECS[1]){
         qs.push({k:'stier',q:'Which spa range?',opts:['Luxe','Prime']});
-        var tr=S.ans.stier,mu=SPAM[tr];
+        var tr=v.stier,mu=SPAM[tr];
         if(mu){
           qs.push({k:'scat',q:'What do you need?',opts:mu.map(function(x){return x.c}),multi:true});
-          mu.forEach(function(c){if((S.ans.scat||[]).indexOf(c.c)<0)return;
+          mu.forEach(function(c){if((v.scat||[]).indexOf(c.c)<0)return;
             qs.push({k:'si:'+tr+':'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
-            c.i.forEach(function(it){if(it.v&&(S.ans['si:'+tr+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'sv:'+tr+':'+it.n,q:it.n+': how long?',opts:it.v,pp:PPV(it)})});
+            c.i.forEach(function(it){if(it.v&&(v['si:'+tr+':'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'sv:'+tr+':'+it.n,q:it.n+': how long?',opts:it.v,pp:PPV(it)})});
           });
         }
       }
       else if(sec===WSECS[2]){
         qs.push({k:'hcat',q:'What do you want for your hair?',opts:HAIR.map(function(x){return x.c}),multi:true});
-        HAIR.forEach(function(c){if((S.ans.hcat||[]).indexOf(c.c)<0)return;
+        HAIR.forEach(function(c){if((v.hcat||[]).indexOf(c.c)<0)return;
           qs.push({k:'hi:'+c.c,q:c.c+': which services?',opts:c.i.map(function(x){return x.n}),multi:true,pp:PPI(c.i)});
-          c.i.forEach(function(it){if(it.v&&(S.ans['hi:'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'hv:'+it.n,q:it.n+': which option?',opts:it.v,pp:PPV(it)})});
+          c.i.forEach(function(it){if(it.v&&(v['hi:'+c.c]||[]).indexOf(it.n)>-1)qs.push({k:'hv:'+it.n,q:it.n+': which option?',opts:it.v,pp:PPV(it)})});
         });
       }
-    }else qs.push({k:'svc',q:'Which services?',opts:[],multi:true});
+    }
+}
+function QSF(cat){
+  if(cat==='salon'){
+    salonNorm();
+    var A=S.ans,wo=A.whos.indexOf('Woman')>-1,ma=A.whos.indexOf('Man')>-1,both=wo&&ma;
+    var qs=[{k:'whos',q:'Who is it for? (you can pick both)',opts:['Woman','Man'],multi:true}];
+    if(wo){
+      qs.push({k:'wsecs',q:(both?'Women: which service do you want?':'Which service do you want?')+' (pick all that apply)',opts:WSECS,multi:true});
+      A.wsecs.forEach(function(sec){salonPartQs(qs,Object.assign({},A,{who:'Woman',wsec:sec,msec:''}))});
+    }
+    if(ma){
+      qs.push({k:'msecs',q:(both?'Men: which service do you want?':'Which service do you want?')+' (pick all that apply)',opts:MSECS,multi:true});
+      A.msecs.forEach(function(sec){salonPartQs(qs,Object.assign({},A,{who:'Man',msec:sec,wsec:''}))});
+    }
+    if(!wo&&!ma)qs.push({k:'svc',q:'Which services?',opts:[],multi:true});
+    if(salonParts().length>1){var RL={ltier:'Salon for women',stier:'Spa for women',mtier:'Salon for men',mst:'Spa for men'};
+      qs.forEach(function(q){if(RL[q.k])q.q=RL[q.k]+': which range?'})}
     return qs;
   }
   if(cat!=='clean')return CATS[cat].qs;
@@ -2117,9 +2138,13 @@ function pickOpt(q,o){
   if(q.k==='units'){S.ans.units=o;syncAcs();return}
   if(q.multi){var a=(S.ans[q.k]||[]).slice();var i=a.indexOf(o);if(i>-1)a.splice(i,1);else a.push(o);S.ans[q.k]=a}
   else S.ans[q.k]=o;
+  if(q.k==='whos'){S.ans.who=S.ans.whos[0]||''}
+  if(q.k==='wsecs'){S.ans.wsec=S.ans.wsecs[0]||''}
+  if(q.k==='msecs'){S.ans.msec=S.ans.msecs[0]||''}
   if(q.k==='who'&&S.ans.svc)S.ans.svc=S.ans.svc.filter(function(x){return SVL[o].indexOf(x)>-1});
   if(q.k==='wsec')S.ans.svc=[];
-  if(q.k==='msec'||q.k==='mtier'||q.k==='mst'||q.k==='who'){S.ans.mcat=[];S.ans.msc=[];Object.keys(S.ans).forEach(function(k){if(/^m[ivsx]:/.test(k))delete S.ans[k]})}
+  if(q.k==='mtier'){S.ans.mcat=[];Object.keys(S.ans).forEach(function(k){if(/^m[iv]:/.test(k))delete S.ans[k]})}
+  if(q.k==='mst'){S.ans.msc=[];Object.keys(S.ans).forEach(function(k){if(/^m[sx]:/.test(k))delete S.ans[k]})}
   if(q.k==='ltier'){S.ans.lsv=[];S.ans.wxs=[];Object.keys(S.ans).forEach(function(k){if(/^(lss|lv|wv):/.test(k))delete S.ans[k]})}
 }
 function renderQs(){
@@ -2162,7 +2187,7 @@ function renderQs(){
     if(q.k==='svc'&&!S.ans.who)ch.appendChild(el('small',null,'Pick who it is for to see the services.'));
     olist.forEach(function(o){
       var cur=S.ans[q.k];var on=q.multi?(cur&&cur.indexOf(o)>-1):cur===o;
-      var b=el('button','chip'+(on?' on':''),q.k==='who'?whoLbl(o):o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
+      var b=el('button','chip'+(on?' on':''),(q.k==='who'||q.k==='whos')?whoLbl(o):o);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');
       var cinf=chipInfo(q,o),ckey=q.k+'|'+o;
       var cbrk=cinf?chipBreak(q,o):null,bkey='b|'+ckey;
       if(cinf){var cpx=chipPrice(q,o);if(cpx)b.appendChild(el('span','cpr',cpx));var ib=iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()});if(cbrk){var cw=el('span','cic');cw.appendChild(pBtn(!!INFO_OPEN[bkey],function(){INFO_OPEN[bkey]=!INFO_OPEN[bkey];renderQs()}));cw.appendChild(ib);b.appendChild(cw)}else b.appendChild(ib)}
@@ -2227,7 +2252,25 @@ function photoBlock(){
 
 /* ---------- Building the card ---------- */
 function mins(m){if(m<60)return m+' min';var h=Math.floor(m/60),r=m%60;return h+' hr'+(r?' '+r+' min':'')}
+function buildSalonPkg(parts){
+  var both=parts.some(function(p){return p.who==='Woman'})&&parts.some(function(p){return p.who==='Man'}),cards=[],mn=0;
+  parts.forEach(function(p){var cc=buildCardRaw(Object.assign({},S.ans,{who:p.who,wsec:p.wsec,msec:p.msec}));cc.dur=cc.mins||60;cc.cat='salon';mn+=cc.dur;cards.push(cc)});
+  var pk=pkgCard(cards),items=[],ipr=[],chk=[],conf=[];
+  cards.forEach(function(cc,i){var pre=both?(parts[i].who==='Woman'?'Women: ':'Men: '):'',multi=cc.items&&cc.items.length>1,its=multi?cc.items:[cc.title];
+    its.forEach(function(t,k){items.push(pre+t);ipr.push(multi?((cc.iprice&&cc.iprice[k])||''):rangeText(cc))});
+    (cc.chk||[]).forEach(function(x){if(x.indexOf('Confirm the services: ')===0){conf.push(pre+x.slice(22).replace(/\.$/,''))}else if(chk.indexOf(x)<0)chk.push(x)})});
+  if(conf.length)chk.unshift('Confirm the services: '+conf.join('; ')+'.');
+  pk.items=items;pk.iprice=ipr;pk.chk=chk;pk.sum='';pk.kicker='Salon at home';
+  pk.title=items.length+' services'+(both?' for women and men':'');
+  pk.note='Each service has a fixed price. The price is for the options you picked.';
+  pk.why=['Each service has its own fixed price, so I added up the ones you picked.',both?'Women and men are priced separately, by the service you chose for each.':'Each section you picked is priced on its own and added up.'];
+  pk.dur=mn;pk.mins=mn;pk.cat='salon';pk.tag='Fixed';
+  return pk;
+}
 function buildCard(){
+  if(S.cat==='salon'){var parts=salonParts();
+    if(parts.length>1)return buildSalonPkg(parts);
+    if(parts.length===1){S.ans.who=parts[0].who;if(parts[0].wsec)S.ans.wsec=parts[0].wsec;if(parts[0].msec)S.ans.msec=parts[0].msec}}
   var c=buildCardRaw(),a=S.ans,d=60;
   if(S.cat==='ac'){d=c.mins}
   else if(S.cat==='clean'){d=c.mins||60}
@@ -2235,8 +2278,8 @@ function buildCard(){
   else{d=0;a.svc.forEach(function(x){d+=SAL[a.who][x][2]})}
   c.dur=d;c.cat=S.cat;return c;
 }
-function buildCardRaw(){
-  var a=S.ans,c;
+function buildCardRaw(aIn){
+  var a=aIn||S.ans,c;
   if(S.cat==='ac'){
     var acl=a.acs,n=acl.length,us=[];acl.forEach(function(u,i){acIss(u).forEach(function(k){us.push({ac:i,type:u.type,brand:u.brand,issue:k,fault:u.fault})})});
     var multi=acl.some(function(u){return acIss(u).length>1}),brandSeen={};

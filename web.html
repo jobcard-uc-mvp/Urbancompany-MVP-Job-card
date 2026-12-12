@@ -149,6 +149,7 @@ aside.panel{display:none}
   .grid{grid-template-columns:repeat(8,1fr)!important;gap:18px 12px!important}
   .appbar{border-radius:0}
 }
+.tierhint{margin:8px 2px 0;font-size:14px;line-height:1.4;color:#555}.tierhint p{margin:2px 0}.tierhint b{display:inline;color:#222;font-size:14px}.tierhint p{display:block}
 /* App bar and buttons */
 .appbar{position:sticky;top:0;z-index:3;background:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .appbar h2{flex:1;margin:0;font-size:17px;font-weight:600}
@@ -2345,6 +2346,12 @@ function ddLabel(q,o){var p=null;
   else if(q.k==='dtable')p=dtP(o)[0];
   return p?o+' · '+inr(p):o}
 function renderQs(){renderQs0();if(S.cat)decorateQs()}
+var TIERHINT={
+  ltier:[['Luxe','premium products and top-rated professionals, at a higher price.'],['Prime','good quality at a lower price, for everyday use.']],
+  stier:[['Luxe','premium products and top-rated professionals, at a higher price.'],['Prime','good quality at a lower price, for everyday use.']],
+  mtier:[['Royale','premium products and top-rated professionals, at a higher price.'],['Prime','good quality at a lower price, for everyday use.']],
+  mst:[['Royale','premium products and top-rated professionals, at a higher price.'],['Prime','good quality at a lower price, for everyday use.']]
+};
 function renderQs0(){
   applyWant();
   clear(qlist);
@@ -2411,7 +2418,9 @@ function renderQs0(){
       if(cbrk&&INFO_OPEN[bkey])ch.appendChild(pPanel(cbrk));
       if(cinf&&INFO_OPEN[ckey])ch.appendChild(iPanel(cinf,chipMins(q,o)));
     });
-    g.appendChild(ch);qlist.appendChild(g);
+    g.appendChild(ch);
+    if(TIERHINT[q.k]){var th=el('div','tierhint');TIERHINT[q.k].forEach(function(h){var ln=el('p');var lb=document.createElement('span');lb.style.cssText='display:inline;font-weight:700;color:#222';lb.textContent=h[0]+': ';ln.appendChild(lb);ln.appendChild(document.createTextNode(h[1]));th.appendChild(ln)});g.appendChild(th)}
+    qlist.appendChild(g);
   });
   if(S.cat==='ac'){syncAcs();S.ans.acs.forEach(function(u,i){qlist.appendChild(acBlock(u,i,S.ans.acs.length))})}
   if(S.cat!=='salon')qlist.appendChild(photoBlock());

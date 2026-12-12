@@ -34,6 +34,7 @@ A customer describes a home-service job in their own words ("two ACs making a no
 - **Clear service sections:** when several services are picked in one category, each gets a header bar ("Service 1 of 2", with a Done or "n to answer" badge) so the customer can see when one service is finished and the next starts.
 - **AI live capsule:** a small capsule at the top right of the questions page is green when the AI read the message and grey when the built-in rules reader was used instead.
 - **City:** the prototype is set to Ahmedabad, India. All prices are examples.
+- **Phone and website views:** on a phone the page is a full-screen app. On a laptop (1024 px wide or more) it becomes a website layout with a top menu, a wide content area and a "How to try" popup that holds the instructions.
 
 The prototype covers **255 services** across three categories: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).
 

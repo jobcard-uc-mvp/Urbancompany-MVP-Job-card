@@ -123,6 +123,33 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
   .phone{width:100%;height:100dvh;border:0;border-radius:0;box-shadow:none}
   .panel{padding:20px 16px 36px}
 }
+
+
+.howbtn{display:none;position:absolute;right:16px;top:2px;height:22px;align-items:center;border:1px solid var(--line);background:#fff;color:var(--purple-ink,#4B1FB8);font:600 12px/1 var(--font);padding:0 10px;border-radius:999px;cursor:pointer}
+.howmodal{position:fixed;inset:0;background:rgba(20,16,40,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.howmodal.open{display:flex}
+.howcard{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:calc(100dvh - 40px);overflow-y:auto;padding:24px 26px;position:relative;box-shadow:0 30px 60px -20px rgba(20,10,60,.5)}
+.howcard .panel{display:block;width:auto;padding:0;border:0}
+.howcard .panel h1{font-size:24px}
+.howclose{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:#555}
+.howgo{margin-top:16px;width:100%}
+@media (max-width:1023px){.howmodal{display:none!important}}
+/* Website view: laptops and large screens (phones keep the app view) */
+@media (min-width:1024px){
+  .stage{display:block;padding:0;height:100dvh}
+  .panel{display:none}
+  .howbtn{display:inline-flex}
+  .phone{width:auto;height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .tabbar{top:26px;bottom:auto;height:60px;padding:0 max(24px,calc((100% - 1000px)/2));border-top:0;border-bottom:1px solid var(--line)}
+  .phone.nobar .screen{top:26px}
+  .screen{top:86px;bottom:0;padding-left:max(0px,calc((100% - 1000px)/2));padding-right:max(0px,calc((100% - 1000px)/2))}
+  .phone.nobar .screen{top:26px}
+  .tab.mid{transform:translateY(6px)}
+  .tabbar{height:64px}
+  .screen{top:90px}
+  .grid{grid-template-columns:repeat(8,1fr)!important;gap:18px 12px!important}
+  .appbar{border-radius:0}
+}
 /* App bar and buttons */
 .appbar{position:sticky;top:0;z-index:3;background:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .appbar h2{flex:1;margin:0;font-size:17px;font-weight:600}
@@ -561,7 +588,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
   <p>A concept prototype, <b>not</b> the Urban Company app. 255 services across AC, cleaning and salon. Nothing is booked or paid, and prices are examples.</p>
   <h2>Try it</h2>
   <ol>
-    <li>Tap <b>Job Card</b> in the bottom bar, or <b>Describe your job</b> on the Home screen.</li>
+    <li>Tap <b>Job Card</b> in the menu, or <b>Describe your job</b> on the Home screen.</li>
     <li>Type your job, like "two ACs making noise" or "stomach waxing for women".</li>
     <li>Check the services we filled in and fix anything wrong. You can add a photo or video.</li>
     <li>Tap <b>Continue</b> to see your Job Card (included and not included). Pick a professional, or share it on Instagram or WhatsApp.</li>
@@ -576,7 +603,7 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
 </aside>
 
 <div class="phone" id="phone">
-  <div class="strip">Concept prototype. Not the Urban Company app.</div>
+  <div class="strip">Concept prototype. Not the Urban Company app.<button class="howbtn" type="button" id="howbtn" aria-haspopup="dialog">How to try</button></div>
 
   <section class="screen on" id="s-home" aria-label="Home">
     <div class="homehead">
@@ -3078,6 +3105,23 @@ var tt=null;
 function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on')},2400)}
 
 show('home');
+})();
+</script>
+<div class="howmodal" id="howmodal" role="dialog" aria-modal="true" aria-label="How to try this prototype"><div class="howcard"><button class="howclose" type="button" id="howclose" aria-label="Close">&times;</button><div id="howbody"></div><button class="btn howgo" type="button" id="howgo">Got it, let me try</button></div></div>
+<script>
+(function(){
+  var pan=document.querySelector('aside.panel'),m=document.getElementById('howmodal'),b=document.getElementById('howbody');
+  if(!pan||!m)return;
+  var c=pan.cloneNode(true);c.removeAttribute('class');c.className='panel';b.appendChild(c);
+  var btn=document.getElementById('howbtn'),last=null;
+  function open(){last=document.activeElement;m.classList.add('open');document.getElementById('howgo').focus()}
+  function close(){m.classList.remove('open');try{(last&&last.focus)&&last.focus()}catch(e){}}
+  btn.addEventListener('click',open);
+  document.getElementById('howclose').addEventListener('click',close);
+  document.getElementById('howgo').addEventListener('click',close);
+  m.addEventListener('click',function(e){if(e.target===m)close()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.classList.contains('open'))close()});
+  if(window.matchMedia('(min-width:1024px)').matches)setTimeout(open,400);
 })();
 </script>
 </body>

@@ -30,6 +30,10 @@ A customer describes a home-service job in their own words ("two ACs making a no
 - **Pinned Start over button:** on the booking confirmation page the Start over button stays fixed at the bottom of the screen, like the buttons on the Job Card page.
 - **Reminder preview (Phase 2):** the customer can pick a gap and add one line for next time, or skip. It is a simulated preview. Nothing is scheduled, messaged or stored.
 - **Example starters:** the Describe screen offers four one-tap examples (two ACs making a noise, deep clean a 3 BHK flat, haircut at home, service for a split AC). A women's haircut request ticks Hair studio for women and Cut & trim automatically.
+- **Two services from different categories:** a message like "AC service and a haircut for me" is split by service. The questions page then shows **1/2**, the customer taps **Next** to reach **2/2**, and one combined Job Card is built at the end. Each part of the message is read by the same AI and rule reader.
+- **Clear service sections:** when several services are picked in one category, each gets a header bar ("Service 1 of 2", with a Done or "n to answer" badge) so the customer can see when one service is finished and the next starts.
+- **AI live capsule:** a small capsule at the top right of the questions page is green when the AI read the message and grey when the built-in rules reader was used instead.
+- **City:** the prototype is set to Ahmedabad, India. All prices are examples.
 
 The prototype covers **255 services** across three categories: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).
 
@@ -66,19 +70,15 @@ The typed message is sent to Groq through a small proxy. The API key is held on 
 | `web.html` | The live app (GitHub Pages). Built from the MVP page plus a bridge to the Worker. |
 | `worker.js` | Cloudflare Worker: a small proxy that calls Groq so the key stays secret. |
 | `build_web.py` | Rebuilds `web.html` from the MVP page. |
-| `index.html`, `app.py`, `build.py`, `requirements.txt` | An alternative Streamlit version of the same prototype (the AI call runs in `app.py`). `build.py` rebuilds `index.html`. |
+| `index.html`, `app.py`, `build.py`, `requirements.txt` | An older, optional Streamlit version of the prototype. It is **not** the submitted app and may be behind `web.html`. |
 
 ## Testing
 
-- 200 natural-language messages were run against the app (AC, cleaning, salon and spa, with spelling and wording variations). 198 selected every expected option and showed the expected price. The other 2 correctly ask who the service is for, because the message does not say.
+- 200 natural-language messages (AC 30, cleaning 100, salon and spa 70, with spelling and wording variations) were run end to end on the built-in rules reader: **200 of 200** selected every expected option.
+- The same 200 messages were also run on the live page with the real AI, auto-filling the remaining questions and generating the Job Card: **200 of 200** passed and all 200 produced a Job Card. About one in five AI calls failed under heavy load (rate limits), and the app fell back to the rules reader and still passed.
+- The AI's answers are checked against fixed lists, which fixed wrong gender and wrongly added services in testing.
 - 228 salon and spa menu items were each typed by name and checked.
-- All prices in the three sheets were checked in the app.
-
-## Deploy
-
-- **GitHub Pages (live):** `web.html` is served from the `main` branch. After any page change run `python build_web.py path/to/mvp/index.html` and upload `web.html`.
-- **Worker:** create a Cloudflare Worker from `worker.js` and add the secret `GROQ_API_KEY`. The Worker address is set at the top of `build_web.py`.
-- **Streamlit (optional):** deploy `app.py` on Streamlit Community Cloud and add `GROQ_API_KEY` in Secrets. Run `python build.py path/to/mvp/index.html` after any page change.
+- The two-service flow (for example AC plus haircut, or cleaning plus salon plus AC) was tested for the 1/2, 2/2 steps and the combined Job Card.
 
 ## Known limits
 

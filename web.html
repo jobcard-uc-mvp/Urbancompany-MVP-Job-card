@@ -149,7 +149,7 @@ aside.panel{display:none}
   .grid{grid-template-columns:repeat(8,1fr)!important;gap:18px 12px!important}
   .appbar{border-radius:0}
 }
-.tierchip{align-items:flex-start!important;text-align:left;height:auto;padding-top:12px;padding-bottom:12px}.tierchip::before{margin-top:1px}.tierchip .tw{display:block;flex:1;margin-left:10px}.tierchip .tn{display:block;font-weight:700}.tierchip .td{display:block;font-size:14px;font-weight:400;color:#555;line-height:1.35}.tierhint{margin:8px 2px 0;font-size:14px;line-height:1.4;color:#555}.tierhint p{margin:2px 0}.tierhint b{display:inline;color:#222;font-size:14px}.tierhint p{display:block}
+.tierchip{align-items:flex-start!important;text-align:left;height:auto;padding-top:12px;padding-bottom:12px}.tierchip::before{margin-top:1px}.tierchip .tw{display:block;flex:1;margin-left:10px}.tierchip .tn{display:block;font-weight:700}.tierchip .tm{margin-top:4px}.tierchip .ibtn{margin-left:auto;align-self:flex-start}.tierchip .td{display:block;font-size:14px;font-weight:400;color:#555;line-height:1.35}.tierhint{margin:8px 2px 0;font-size:14px;line-height:1.4;color:#555}.tierhint p{margin:2px 0}.tierhint b{display:inline;color:#222;font-size:14px}.tierhint p{display:block}
 /* App bar and buttons */
 .appbar{position:sticky;top:0;z-index:3;background:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .appbar h2{flex:1;margin:0;font-size:17px;font-weight:600}
@@ -2346,11 +2346,11 @@ function ddLabel(q,o){var p=null;
   else if(q.k==='dtable')p=dtP(o)[0];
   return p?o+' · '+inr(p):o}
 function renderQs(){renderQs0();if(S.cat)decorateQs()}
-var TIERHINT={
-  ltier:[['Luxe','Premium products, top-rated pros. Higher price.'],['Prime','Good quality, lower price. For everyday use.']],
-  stier:[['Luxe','Premium products, top-rated pros. Higher price.'],['Prime','Good quality, lower price. For everyday use.']],
-  mtier:[['Royale','Premium products, top-rated pros. Higher price.'],['Prime','Good quality, lower price. For everyday use.']],
-  mst:[['Royale','Premium products, top-rated pros. Higher price.'],['Prime','Good quality, lower price. For everyday use.']]
+var TIERINFO={
+  ltier:{Luxe:{from:799,msg:'Premium products and top-rated professionals.',lab:'Brands',br:'CASMARA and CIREPIL'},Prime:{from:599,msg:'Good quality at a lower price, for everyday use.',lab:'Brands',br:'O3+ and RICA'}},
+  stier:{Luxe:{from:898,msg:'Curated therapies with only highly-rated therapists & oils.',lab:'Oil',br:'Aroma oil'},Prime:{from:699,msg:'Regular oil massages with standard techniques & therapist.',lab:'Oil',br:'Regular oil'}},
+  mtier:{Royale:{from:449,msg:'Only top professionals for advanced cuts, beard styling & facials.',lab:'Brands',br:'INOA, REPÊCHAGE and O3+'},Prime:{from:249,msg:'Everyday cuts, color & cleanup.',lab:'Brands',br:"L'Oréal and Bombay Shaving Company"}},
+  mst:{Royale:{from:899,msg:'Curated therapies with only highly-rated therapists & oils.',noi:true},Prime:{from:699,msg:'Regular oil massages with standard techniques & therapist.',noi:true}}
 };
 function renderQs0(){
   applyWant();
@@ -2409,12 +2409,13 @@ function renderQs0(){
     if(q.k==='svc'&&!S.ans.who)ch.appendChild(el('small',null,'Pick who it is for to see the services.'));
     olist.forEach(function(o){
       var cur=S.ans[q.k];var on=q.multi?(cur&&cur.indexOf(o)>-1):cur===o;
-      var b=el('button','chip'+(on?' on':''),(q.k==='who'||q.k==='whos')?whoLbl(o):o);b.type='button';var thh=TIERHINT[q.k]&&TIERHINT[q.k].filter(function(h){return h[0]===o})[0];if(thh){b.classList.add('tierchip');b.textContent='';var tw=el('span','tw');tw.appendChild(el('span','tn',o));tw.appendChild(el('span','td',thh[1]));b.appendChild(tw)}b.setAttribute('aria-pressed',on?'true':'false');
+      var b=el('button','chip'+(on?' on':''),(q.k==='who'||q.k==='whos')?whoLbl(o):o);b.type='button';var thh=TIERINFO[q.k]&&TIERINFO[q.k][o],tkey='t|'+q.k+'|'+o;if(thh){b.classList.add('tierchip');b.textContent='';var tw=el('span','tw');tw.appendChild(el('span','tn',o));tw.appendChild(el('span','td','Starts from \u20B9'+thh.from.toLocaleString('en-IN')));if(thh.noi)tw.appendChild(el('span','td tm',thh.msg));b.appendChild(tw);if(!thh.noi){var tib=iBtn(!!INFO_OPEN[tkey],function(){INFO_OPEN[tkey]=!INFO_OPEN[tkey];renderQs()});tib.setAttribute('aria-label','About '+o);b.appendChild(tib)}}b.setAttribute('aria-pressed',on?'true':'false');
       var cinf=chipInfo(q,o),ckey=q.k+'|'+o;
       var cbrk=cinf?chipBreak(q,o):null,bkey='b|'+ckey;
       if(cinf){var cpx=chipPrice(q,o);if(cpx)b.appendChild(el('span','cpr',cpx));var ib=iBtn(!!INFO_OPEN[ckey],function(){INFO_OPEN[ckey]=!INFO_OPEN[ckey];renderQs()});if(cbrk){var cw=el('span','cic');cw.appendChild(pBtn(!!INFO_OPEN[bkey],function(){INFO_OPEN[bkey]=!INFO_OPEN[bkey];renderQs()}));cw.appendChild(ib);b.appendChild(cw)}else b.appendChild(ib)}
       b.addEventListener('click',function(){pickOpt(q,o);renderQs()});
       ch.appendChild(b);
+      if(thh&&!thh.noi&&INFO_OPEN[tkey]){var tp=el('div','ipanel');tp.appendChild(el('p',null,thh.msg));tp.appendChild(el('p',null,'Starts from \u20B9'+thh.from.toLocaleString('en-IN')));tp.appendChild(el('p',null,thh.lab+': '+thh.br));ch.appendChild(tp)}
       if(cbrk&&INFO_OPEN[bkey])ch.appendChild(pPanel(cbrk));
       if(cinf&&INFO_OPEN[ckey])ch.appendChild(iPanel(cinf,chipMins(q,o)));
     });

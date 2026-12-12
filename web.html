@@ -125,7 +125,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 }
 
 
-.howbtn{display:none;position:absolute;right:16px;top:2px;height:22px;align-items:center;border:1px solid var(--line);background:#fff;color:var(--purple-ink,#4B1FB8);font:600 12px/1 var(--font);padding:0 10px;border-radius:999px;cursor:pointer}
+.howbtn{display:inline-flex;position:absolute;right:16px;top:2px;height:22px;align-items:center;border:1px solid var(--line);background:#fff;color:var(--purple-ink,#4B1FB8);font:600 12px/1 var(--font);padding:0 10px;border-radius:999px;cursor:pointer}
 .howmodal{position:fixed;inset:0;background:rgba(20,16,40,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
 .howmodal.open{display:flex}
 .howcard{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:calc(100dvh - 40px);overflow-y:auto;padding:24px 26px;position:relative;box-shadow:0 30px 60px -20px rgba(20,10,60,.5)}
@@ -133,7 +133,10 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .howcard .panel h1{font-size:24px}
 .howclose{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:#555}
 .howgo{margin-top:16px;width:100%}
-@media (max-width:1023px){.howmodal{display:none!important}}
+aside.panel{display:none}
+.howbtn{display:inline-flex}
+@media (max-width:1023px){.strip{justify-content:flex-start;padding-left:12px}.howbtn{right:8px}}
+@media (max-width:520px){.howcard{padding:20px 18px}}
 /* Website view: laptops and large screens (phones keep the app view) */
 @media (min-width:1024px){
   .stage{display:block;padding:0;height:100dvh}
@@ -3110,14 +3113,14 @@ show('home');
   if(!pan||!m)return;
   var c=pan.cloneNode(true);c.removeAttribute('class');c.className='panel';b.appendChild(c);
   var btn=document.getElementById('howbtn'),last=null;
-  function open(){last=document.activeElement;m.classList.add('open');document.getElementById('howgo').focus()}
+  function open(){last=document.activeElement;m.classList.add('open');document.getElementById('howgo').focus({preventScroll:true});b.parentNode.scrollTop=0}
   function close(){m.classList.remove('open');try{(last&&last.focus)&&last.focus()}catch(e){}}
   btn.addEventListener('click',open);
   document.getElementById('howclose').addEventListener('click',close);
   document.getElementById('howgo').addEventListener('click',close);
   m.addEventListener('click',function(e){if(e.target===m)close()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.classList.contains('open'))close()});
-  if(window.matchMedia('(min-width:1024px)').matches)setTimeout(open,400);
+  setTimeout(open,400);
 })();
 </script>
 </body>

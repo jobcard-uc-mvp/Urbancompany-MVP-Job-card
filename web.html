@@ -485,6 +485,13 @@ svg.art{width:62px!important;height:62px!important;stroke:none!important;fill:no
 #q-list .chips:not(.multi) .chip.on::before,#q-list .chips.list:not(.multi) .chip.on::before{background-image:radial-gradient(circle,var(--purple) 0 5px,#fff 6px);background-color:#fff;border-color:var(--purple);border-width:2px}
 #q-list .chips.seg-row .chip.on::after{content:"";width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B21D6' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
 .unitbox{box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.secbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 14px;padding:11px 14px;border-radius:12px;background:var(--purple-ink);color:#fff}
+.secbar:first-child{margin-top:4px}
+.secbar .sn{font-size:12.5px;opacity:.85;font-weight:600;letter-spacing:.2px}
+.secbar .sl{font-size:16px;font-weight:700;line-height:1.2}
+.secbar .st{flex:none;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff;color:var(--amber)}
+.secbar .st.ok{color:var(--ok)}
+.subbar{margin:6px 0 12px;padding:6px 0 6px 10px;border-left:4px solid var(--purple);font-size:14px;font-weight:700;color:var(--purple-ink)}
 @media (prefers-reduced-motion:reduce){.btn,.chip{transition:none}.btn:active,.chip:active{transform:none}}
 
 .nextrow{justify-content:center;padding:4px 14px 8px}
@@ -1045,11 +1052,11 @@ function QSF(cat){
     var qs=[{k:'whos',q:'Who is it for? (you can pick both)',opts:['Woman','Man'],multi:true}];
     if(wo){
       qs.push({k:'wsecs',q:(both?'Women: which service do you want?':'Which service do you want?')+' (pick all that apply)',opts:WSECS,multi:true});
-      A.wsecs.forEach(function(sec){salonPartQs(qs,Object.assign({},A,{who:'Woman',wsec:sec,msec:''}))});
+      A.wsecs.forEach(function(sec){var st0=qs.length;salonPartQs(qs,Object.assign({},A,{who:'Woman',wsec:sec,msec:''}));for(var zi=st0;zi<qs.length;zi++)qs[zi].sec=sec})
     }
     if(ma){
       qs.push({k:'msecs',q:(both?'Men: which service do you want?':'Which service do you want?')+' (pick all that apply)',opts:MSECS,multi:true});
-      A.msecs.forEach(function(sec){salonPartQs(qs,Object.assign({},A,{who:'Man',msec:sec,wsec:''}))});
+      A.msecs.forEach(function(sec){var st1=qs.length;salonPartQs(qs,Object.assign({},A,{who:'Man',msec:sec,wsec:''}));for(var zj=st1;zj<qs.length;zj++)qs[zj].sec=sec})
     }
     if(!wo&&!ma)qs.push({k:'svc',q:'Which services?',opts:[],multi:true});
     if(salonParts().length>1){var RL={ltier:'Salon for women',stier:'Spa for women',mtier:'Salon for men',mst:'Spa for men'};
@@ -1060,7 +1067,7 @@ function QSF(cat){
   var first={k:'jobs',q:'What would you like cleaned? (you can pick more than one)',opts:['Sofa & carpet','Full home','Kitchen','Bathroom','Appliances','Mini services'],multi:true};
   cleanNorm();
   var outq=[first],seenq={jobs:1};
-  S.ans.jobs.forEach(function(jj){cleanJobQs(jj,first).slice(1).forEach(function(q){if(!seenq[q.k]){seenq[q.k]=1;outq.push(q)}})});
+  S.ans.jobs.forEach(function(jj){cleanJobQs(jj,first).slice(1).forEach(function(q){if(!seenq[q.k]){seenq[q.k]=1;q.sec=jj;if(jj==='Sofa & carpet'||jj==='Kitchen'){var kk=q.k,sb=kk==='sofa'?'Sofa':kk==='carpet'?'Carpet':kk==='dtable'?'Dining table':(kk==='mattress'||kk.indexOf('mq:')===0)?'Mattress':(kk==='other'||kk.indexOf('oq:')===0)?'Other furniture':kk==='kopt'?'Kitchen cleaning':kk==='ftype'?'Fridge':'';if(sb)q.sub=sb}outq.push(q)}})});
   return outq;
 }
 function cleanNorm(){var A=S.ans;if(A.other)A.other=othNorm(A.other);A.jobs=A.jobs||[];if(A.job&&A.jobs.indexOf(A.job)<0)A.jobs.push(A.job)}
@@ -2284,7 +2291,16 @@ function renderQs(){
   var got=asked.filter(function(q){var v=S.ans[q.k];return q.multi?(v&&v.length):!!v}).length;
   if(S.cat==='ac'){syncAcs();var nn=S.ans.acs.length*2,gg=0;S.ans.acs.forEach(function(u){if(!needType(u)||u.type)gg++;if(acIss(u).length&&(!acHas(u,'AC repair')||u.fault))gg++});asked=new Array(1+nn);got=(S.ans.units?1:0)+gg}
   qnote.textContent=got?(got>=asked.length?'I have pre-selected everything from your message. Please check it, then generate your Job Card.':'I have pre-selected '+got+' of '+asked.length+' things from your message. Please select the remaining ones to generate your Job Card.'):'Please select the options below to generate your Job Card.';
-  QSF(S.cat).forEach(function(q){
+  var ALLQ=QSF(S.cat),secOrder=[],secStat={},subCount={};
+  ALLQ.forEach(function(q){if(!q.sec)return;if(secOrder.indexOf(q.sec)<0){secOrder.push(q.sec);secStat[q.sec]={n:0,left:0}}
+    if(q.sub){subCount[q.sec]=subCount[q.sec]||{};subCount[q.sec][q.sub]=1}
+    if(q.optional||q.kind==='brand')return;var v=S.ans[q.k];secStat[q.sec].n++;if(!(q.multi?(v&&v.length):!!v))secStat[q.sec].left++});
+  var lastSec=null,lastSub=null;
+  ALLQ.forEach(function(q){
+    if(q.sec&&secOrder.length>1&&q.sec!==lastSec){var st=secStat[q.sec],sb=el('div','secbar'),tl=el('div');tl.appendChild(el('div','sn','Service '+(secOrder.indexOf(q.sec)+1)+' of '+secOrder.length));tl.appendChild(el('div','sl',q.sec));sb.appendChild(tl);
+      var ok=st.left===0;sb.appendChild(el('span','st'+(ok?' ok':''),ok?'✓ Done':st.left+' to answer'));sb.setAttribute('role','heading');sb.setAttribute('aria-level','3');qlist.appendChild(sb)}
+    if(q.sec!==lastSec)lastSub=null;lastSec=q.sec||lastSec;
+    if(q.sub&&q.sub!==lastSub&&subCount[q.sec]&&Object.keys(subCount[q.sec]).length>1){qlist.appendChild(el('div','subbar',q.sub));lastSub=q.sub}
     var g=el('div','q');g.appendChild(el('b',null,q.q+(q.optional&&q.k.indexOf('mq:')!==0&&q.k.indexOf('oq:')!==0?' (optional)':'')));
     if(q.kind==='num'){
       var ip=el('input','tin');ip.type='number';ip.inputMode='numeric';ip.min='200';ip.max='10000';ip.placeholder='Example: 1200';ip.setAttribute('aria-label',q.q);ip.value=S.ans[q.k]||'';

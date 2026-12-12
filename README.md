@@ -34,7 +34,9 @@ A customer describes a home-service job in their own words ("two ACs making a no
 - **Clear service sections:** when several services are picked in one category, each gets a header bar ("Service 1 of 2", with a Done or "n to answer" badge) so the customer can see when one service is finished and the next starts.
 - **AI live capsule:** a small capsule at the top right of the questions page is green when the AI read the message and grey when the built-in rules reader was used instead.
 - **City:** the prototype is set to Ahmedabad, India. All prices are examples.
-- **Phone and website views:** on a phone the page is a full-screen app. On a laptop (1024 px wide or more) it becomes a website layout with a top menu, a wide content area and a "How to try" popup that holds the instructions.
+- **Phone and website views:** on a phone the page is a full-screen app. On a laptop (1024 px wide or more) it becomes a website layout with a wide content area and the menu bar at the bottom. At every width the instructions sit behind a **How to try** button (top right) that opens a popup, and the popup opens once when the page loads.
+- **Salon and spa ranges explained:** where a customer must pick a range (Luxe or Prime for women, Royale or Prime for men), each option is a box showing the range name, "Starts from" price and a one-line message. Where the range has brands or oils, an i icon on the box shows a dummy photo and the brand (or oil) names. Spa for men has no i icon.
+- **Hover on laptop, tap on phone:** every i icon shows its info card when the mouse hovers over it on a laptop, and opens on tap on a phone or tablet. Each card starts with a labelled **Dummy photo** placeholder to show where a real service photo would go. No real Urban Company photos are used.
 
 The prototype covers **255 services** across three categories: **AC service and repair**, **Home cleaning**, and **Salon and spa at home** (men and women).
 
